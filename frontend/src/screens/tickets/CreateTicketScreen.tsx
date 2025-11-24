@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { View, StyleSheet, ScrollView, Platform, TouchableWithoutFeedback, FlatList } from 'react-native';
+import { View, StyleSheet, ScrollView, Platform } from 'react-native';
 import { 
   TextInput, Button, Text, Chip, Menu, Divider, 
   useTheme as usePaperTheme 
