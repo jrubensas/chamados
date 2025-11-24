@@ -42,18 +42,29 @@ function AppContent() {
   const { theme } = useTheme();
   const navigationRef = React.useRef<any>(null);
 
-  // Handle URL-based routing for public login
+  // Handle URL-based routing for public login and ticket creation
   useEffect(() => {
     if (typeof window !== 'undefined' && !isAuthenticated && !loading) {
       const checkUrl = () => {
-        const pathMatch = window.location.pathname.match(/\/login\/(\d+)/);
-        const hashMatch = window.location.hash.match(/\/login\/(\d+)/);
-        const code = pathMatch?.[1] || hashMatch?.[1];
+        // Check for public login: /login/{code}
+        const loginPathMatch = window.location.pathname.match(/\/login\/(\d+)/);
+        const loginHashMatch = window.location.hash.match(/\/login\/(\d+)/);
+        const loginCode = loginPathMatch?.[1] || loginHashMatch?.[1];
         
-        if (code && navigationRef.current) {
+        // Check for public ticket creation: /tickets/create/{public_link}
+        const ticketPathMatch = window.location.pathname.match(/\/tickets\/create\/([^\/]+)/);
+        const ticketHashMatch = window.location.hash.match(/\/tickets\/create\/([^\/]+)/);
+        const publicLink = ticketPathMatch?.[1] || ticketHashMatch?.[1];
+        
+        if (loginCode && navigationRef.current) {
           navigationRef.current.navigate('Auth', {
             screen: 'PublicLogin',
-            params: { corporationCode: code },
+            params: { corporationCode: loginCode },
+          });
+        } else if (publicLink && navigationRef.current) {
+          navigationRef.current.navigate('Auth', {
+            screen: 'PublicCreateTicket',
+            params: { publicLink: publicLink },
           });
         }
       };
@@ -71,7 +82,7 @@ function AppContent() {
     return null; // Or a loading screen
   }
 
-  // Handle deep linking for public login
+  // Handle deep linking for public login and ticket creation
   const linking = {
     prefixes: ['http://172.22.229.33:8081', 'http://172.22.229.33:19006', 'ticketsystem://'],
     config: {
@@ -82,6 +93,12 @@ function AppContent() {
               path: 'login/:corporationCode',
               parse: {
                 corporationCode: (corporationCode: string) => corporationCode,
+              },
+            },
+            PublicCreateTicket: {
+              path: 'tickets/create/:publicLink',
+              parse: {
+                publicLink: (publicLink: string) => publicLink,
               },
             },
             Login: 'login',

@@ -102,7 +102,14 @@
     "ticketSettings": "Ticket Settings",
     "ticketUpdated": "Ticket updated successfully",
     "confirmUpdateTicket": "Do you want to save the ticket changes?",
-    "selectQueue": "Select Queue"
+    "selectQueue": "Select Queue",
+    "createPublic": "Open Ticket",
+    "ticketCreatedPublic": "Ticket created successfully! You will receive a confirmation email.",
+    "invalidLink": "Invalid link",
+    "errorLoadingProduct": "Error loading product",
+    "productNotFound": "Product not found",
+    "titlePlaceholder": "Enter ticket title",
+    "descriptionPlaceholder": "Describe your problem or request..."
   },
   "knowledge": {
     "title": "Knowledge Base",

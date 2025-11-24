@@ -679,6 +679,23 @@ class ProductViewSet(viewsets.ModelViewSet):
 
 @api_view(['POST'])
 @permission_classes([permissions.AllowAny])
+@api_view(['GET'])
+@permission_classes([permissions.AllowAny])
+def get_product_by_public_link(request, public_link):
+    """
+    Get product information by public_link (no authentication required)
+    """
+    try:
+        product = Product.objects.get(public_link=public_link, is_active=True)
+        serializer = ProductSerializer(product)
+        return Response(serializer.data)
+    except Product.DoesNotExist:
+        return Response(
+            {'error': 'Link inválido ou produto inativo.'},
+            status=status.HTTP_404_NOT_FOUND
+        )
+
+
 def create_ticket_public(request, public_link):
     """
     Create ticket from public link (no authentication required)

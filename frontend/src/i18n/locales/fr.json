@@ -102,7 +102,14 @@
     "ticketSettings": "Paramètres du Ticket",
     "ticketUpdated": "Ticket mis à jour avec succès",
     "confirmUpdateTicket": "Voulez-vous enregistrer les modifications du ticket?",
-    "selectQueue": "Sélectionner une File"
+    "selectQueue": "Sélectionner une File",
+    "createPublic": "Ouvrir un Ticket",
+    "ticketCreatedPublic": "Ticket créé avec succès! Vous recevrez un email de confirmation.",
+    "invalidLink": "Lien invalide",
+    "errorLoadingProduct": "Erreur lors du chargement du produit",
+    "productNotFound": "Produit introuvable",
+    "titlePlaceholder": "Entrez le titre du ticket",
+    "descriptionPlaceholder": "Décrivez votre problème ou demande..."
   },
   "knowledge": {
     "title": "Base de connaissances",
