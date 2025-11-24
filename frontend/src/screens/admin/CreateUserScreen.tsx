@@ -188,6 +188,7 @@ export default function CreateUserScreen({ navigation, route }: any) {
           mode="outlined"
           style={styles.input}
           error={!!errors.first_name}
+          editable={!isEditing}
           theme={{ colors: { primary: colors.primary, onSurfaceVariant: colors.onSurfaceVariant } }}
         />
         {errors.first_name && <Text style={styles.errorText}>{Array.isArray(errors.first_name) ? errors.first_name[0] : errors.first_name}</Text>}
@@ -202,6 +203,7 @@ export default function CreateUserScreen({ navigation, route }: any) {
           mode="outlined"
           style={styles.input}
           error={!!errors.last_name}
+          editable={!isEditing}
           theme={{ colors: { primary: colors.primary, onSurfaceVariant: colors.onSurfaceVariant } }}
         />
         {errors.last_name && <Text style={styles.errorText}>{Array.isArray(errors.last_name) ? errors.last_name[0] : errors.last_name}</Text>}
@@ -247,6 +249,7 @@ export default function CreateUserScreen({ navigation, route }: any) {
           <Switch
             value={formData.is_active}
             onValueChange={(value) => setFormData({ ...formData, is_active: value })}
+            disabled={isEditing}
             color={colors.primary}
           />
         </View>
@@ -258,19 +261,30 @@ export default function CreateUserScreen({ navigation, route }: any) {
           <Switch
             value={formData.is_admin}
             onValueChange={(value) => setFormData({ ...formData, is_admin: value })}
+            disabled={isEditing}
             color={colors.primary}
           />
         </View>
 
-        <Button
-          mode="contained"
-          onPress={handleSubmit}
-          loading={loading}
-          style={[styles.button, { backgroundColor: colors.primary }]}
-          labelStyle={{ color: colors.onPrimary }}
-        >
-          {isEditing ? t('common.save') : t('common.create')}
-        </Button>
+        {isEditing && (
+          <View style={[styles.infoBox, { backgroundColor: colors.surfaceVariant, borderColor: colors.border }]}>
+            <Text style={[styles.infoText, { color: colors.textSecondary }]}>
+              {t('admin.userEditNotAllowed', 'A edição de usuários não é permitida. Esta tela é apenas para visualização.')}
+            </Text>
+          </View>
+        )}
+
+        {!isEditing && (
+          <Button
+            mode="contained"
+            onPress={handleSubmit}
+            loading={loading}
+            style={[styles.button, { backgroundColor: colors.primary }]}
+            labelStyle={{ color: colors.onPrimary }}
+          >
+            {t('common.create')}
+          </Button>
+        )}
       </View>
       
       <ConfirmDialog
@@ -318,6 +332,18 @@ const styles = StyleSheet.create({
     marginBottom: 10,
     marginTop: -10,
     fontSize: 12,
+  },
+  infoBox: {
+    padding: 16,
+    borderRadius: 8,
+    borderWidth: 1,
+    marginBottom: 16,
+    marginTop: 8,
+  },
+  infoText: {
+    fontSize: 14,
+    lineHeight: 20,
+    textAlign: 'center',
   },
 });
 

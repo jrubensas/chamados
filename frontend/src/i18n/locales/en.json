@@ -199,6 +199,7 @@
     "fieldRequired": "This field is required",
     "userCreated": "User created successfully",
     "userUpdated": "User updated successfully",
+    "userEditNotAllowed": "Editing users is not allowed. This screen is for viewing only.",
     "confirmCreateUser": "Do you want to create this user?",
     "confirmUpdateUser": "Do you want to save changes to this user?",
     "confirmActivateUser": "Do you want to activate this user?",

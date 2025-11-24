@@ -199,6 +199,7 @@
     "fieldRequired": "Este campo é obrigatório",
     "userCreated": "Usuário criado com sucesso",
     "userUpdated": "Usuário atualizado com sucesso",
+    "userEditNotAllowed": "A edição de usuários não é permitida. Esta tela é apenas para visualização.",
     "confirmCreateUser": "Deseja criar este usuário?",
     "confirmUpdateUser": "Deseja salvar as alterações deste usuário?",
     "confirmActivateUser": "Deseja ativar este usuário?",
