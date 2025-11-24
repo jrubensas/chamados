@@ -19,7 +19,9 @@
     "active": "Ativo",
     "confirm": "Confirmar",
     "user": "Usuário",
-    "none": "Nenhum"
+    "none": "Nenhum",
+    "clearFilters": "Limpar Filtros",
+    "apply": "Aplicar"
   },
   "auth": {
     "email": "Email",
@@ -109,7 +111,9 @@
     "corporationNotFound": "Corporação não encontrada",
     "ticketCreatedSuccess": "Ticket criado com sucesso! Número: {ticketNumber}",
     "confirmCreatePublicTicket": "Deseja criar este ticket?",
-    "descriptionPlaceholder": "Descreva seu problema ou solicitação..."
+    "descriptionPlaceholder": "Descreva seu problema ou solicitação...",
+    "filters": "Filtros",
+    "noTicketsFound": "Nenhum ticket encontrado"
   },
   "knowledge": {
     "title": "Base de Conhecimento",

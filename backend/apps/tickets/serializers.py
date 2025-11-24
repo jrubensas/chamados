@@ -52,7 +52,10 @@ class TicketSerializer(serializers.ModelSerializer):
         return [tag.tag.name for tag in obj.tags.all()]
     
     def get_queues(self, obj):
-        return [queue.queue.name for queue in obj.queues.all()]
+        return [{
+            'id': queue.queue.id,
+            'name': queue.queue.name
+        } for queue in obj.queues.all()]
 
 
 class TicketTagSerializer(serializers.ModelSerializer):

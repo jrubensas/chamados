@@ -19,7 +19,9 @@
     "active": "Actif",
     "confirm": "Confirmer",
     "user": "Utilisateur",
-    "none": "Aucun"
+    "none": "Aucun",
+    "clearFilters": "Effacer les filtres",
+    "apply": "Appliquer"
   },
   "auth": {
     "email": "Email",

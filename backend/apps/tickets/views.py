@@ -582,7 +582,27 @@ class TicketQueueViewSet(viewsets.ModelViewSet):
         corporation = getattr(self.request, 'corporation', None)
         if not corporation:
             return TicketQueue.objects.none()
-        return TicketQueue.objects.filter(corporation=corporation, is_deleted=False)
+        
+        queryset = TicketQueue.objects.filter(corporation=corporation, is_deleted=False)
+        
+        # If user is not admin, filter only queues where user is an agent
+        user = self.request.user
+        if not user.is_superuser:
+            from apps.accounts.models import UserCorporation
+            user_corp = UserCorporation.objects.filter(
+                user=user,
+                corporation=corporation,
+                is_active=True
+            ).first()
+            
+            # Check if user is corporation admin
+            is_admin = user_corp and (user_corp.is_admin or user_corp.role == 'admin')
+            
+            if not is_admin:
+                # Regular users can only see queues where they are agents
+                queryset = queryset.filter(agents=user)
+        
+        return queryset
     
     def perform_create(self, serializer):
         corporation = getattr(self.request, 'corporation', None)
