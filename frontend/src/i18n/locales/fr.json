@@ -98,7 +98,11 @@
     "confirmCloseTicket": "Voulez-vous fermer ce ticket?",
     "commentRequired": "Veuillez saisir un commentaire",
     "productDescription": "Description du Produit",
-    "noProductDescription": "Aucune description disponible pour ce produit."
+    "noProductDescription": "Aucune description disponible pour ce produit.",
+    "ticketSettings": "Paramètres du Ticket",
+    "ticketUpdated": "Ticket mis à jour avec succès",
+    "confirmUpdateTicket": "Voulez-vous enregistrer les modifications du ticket?",
+    "selectQueue": "Sélectionner une File"
   },
   "knowledge": {
     "title": "Base de connaissances",

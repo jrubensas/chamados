@@ -98,7 +98,11 @@
     "confirmCloseTicket": "Do you want to close this ticket?",
     "commentRequired": "Please enter a comment",
     "productDescription": "Product Description",
-    "noProductDescription": "No description available for this product."
+    "noProductDescription": "No description available for this product.",
+    "ticketSettings": "Ticket Settings",
+    "ticketUpdated": "Ticket updated successfully",
+    "confirmUpdateTicket": "Do you want to save the ticket changes?",
+    "selectQueue": "Select Queue"
   },
   "knowledge": {
     "title": "Knowledge Base",

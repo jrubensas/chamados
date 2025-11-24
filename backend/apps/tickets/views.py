@@ -126,6 +126,66 @@ class TicketViewSet(viewsets.ModelViewSet):
                 logger = logging.getLogger(__name__)
                 logger.warning(f"Error assigning tags to ticket: {e}")
     
+    def perform_update(self, serializer):
+        """Handle ticket update including tags and queues"""
+        ticket = serializer.save()
+        
+        corporation = getattr(self.request, 'corporation', None)
+        if not corporation:
+            corporation = ticket.corporation
+        
+        # Handle queue assignment if provided
+        queue_id = self.request.data.get('queue')
+        if queue_id is not None:
+            try:
+                from .models import TicketQueue, TicketQueueRelation
+                # Remove existing queues
+                TicketQueueRelation.objects.filter(ticket=ticket).delete()
+                # Add new queue if provided
+                if queue_id:
+                    queue = TicketQueue.objects.get(id=queue_id, corporation=corporation)
+                    TicketQueueRelation.objects.get_or_create(ticket=ticket, queue=queue)
+            except Exception as e:
+                import logging
+                logger = logging.getLogger(__name__)
+                logger.warning(f"Error updating queue for ticket: {e}")
+        
+        # Handle tag assignment if provided
+        tag_ids = self.request.data.get('tags')
+        if tag_ids is not None:
+            try:
+                from .models import TicketTag, TicketTagRelation
+                # Remove existing tags
+                TicketTagRelation.objects.filter(ticket=ticket).delete()
+                # Add new tags if provided
+                if isinstance(tag_ids, list) and len(tag_ids) > 0:
+                    for tag_id in tag_ids:
+                        try:
+                            tag = TicketTag.objects.get(id=tag_id, corporation=corporation)
+                            TicketTagRelation.objects.get_or_create(ticket=ticket, tag=tag)
+                        except TicketTag.DoesNotExist:
+                            pass
+            except Exception as e:
+                import logging
+                logger = logging.getLogger(__name__)
+                logger.warning(f"Error updating tags for ticket: {e}")
+        
+        # Create audit log
+        try:
+            create_audit_log(
+                user=self.request.user,
+                corporation=corporation,
+                action='Ticket updated',
+                action_type='update',
+                model_name='Ticket',
+                content_object=ticket,
+                request=self.request
+            )
+        except Exception as e:
+            import logging
+            logger = logging.getLogger(__name__)
+            logger.warning(f"Error creating audit log for ticket update: {e}")
+    
     @swagger_auto_schema(
         method='post',
         operation_summary='Atribuir ticket a um agente',

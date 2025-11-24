@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { View, StyleSheet, ScrollView, FlatList } from 'react-native';
-import { Text, Button, Chip, Card } from 'react-native-paper';
+import { Text, Button, Chip, Card, Menu, Divider } from 'react-native-paper';
 import { useTranslation } from 'react-i18next';
 import { useTheme } from '../../contexts/ThemeContext';
 import api from '../../services/api';
@@ -20,11 +20,51 @@ export default function TicketDetailScreen({ route, navigation }: any) {
   const [submitting, setSubmitting] = useState(false);
   const [showConfirmCommentDialog, setShowConfirmCommentDialog] = useState(false);
   const [showConfirmCloseDialog, setShowConfirmCloseDialog] = useState(false);
+  
+  // Edit ticket fields
+  const [editPriority, setEditPriority] = useState('medium');
+  const [editQueueId, setEditQueueId] = useState<number | null>(null);
+  const [editTagIds, setEditTagIds] = useState<number[]>([]);
+  const [loadingQueues, setLoadingQueues] = useState(false);
+  const [loadingTags, setLoadingTags] = useState(false);
+  const [queues, setQueues] = useState<any[]>([]);
+  const [tags, setTags] = useState<any[]>([]);
+  const [queueMenuVisible, setQueueMenuVisible] = useState(false);
+  const [showConfirmSaveDialog, setShowConfirmSaveDialog] = useState(false);
+  const [isEditing, setIsEditing] = useState(false);
 
   useEffect(() => {
     loadTicket();
     loadComments();
+    loadQueues();
+    loadTags();
   }, []);
+
+  useEffect(() => {
+    if (ticket) {
+      setEditPriority(ticket.priority || 'medium');
+      // Get queue ID from ticket queues
+      if (ticket.queues && ticket.queues.length > 0) {
+        // Need to find queue by name
+        const queueName = ticket.queues[0];
+        const queue = queues.find(q => q.name === queueName);
+        if (queue) {
+          setEditQueueId(queue.id);
+        }
+      }
+      // Get tag IDs from ticket tags
+      if (ticket.tags && Array.isArray(ticket.tags)) {
+        const tagIds: number[] = [];
+        ticket.tags.forEach((tagName: string) => {
+          const tag = tags.find(t => t.name === tagName);
+          if (tag) {
+            tagIds.push(tag.id);
+          }
+        });
+        setEditTagIds(tagIds);
+      }
+    }
+  }, [ticket, queues, tags]);
 
   const loadTicket = async () => {
     try {
@@ -43,6 +83,32 @@ export default function TicketDetailScreen({ route, navigation }: any) {
       setComments(response.data);
     } catch (error) {
       console.error('Error loading comments:', error);
+    }
+  };
+
+  const loadQueues = async () => {
+    try {
+      setLoadingQueues(true);
+      const response = await api.get('/tickets/queues/');
+      const queuesData = response.data.results || response.data;
+      setQueues(queuesData.filter((q: any) => q.is_active));
+    } catch (error) {
+      console.error('Error loading queues:', error);
+    } finally {
+      setLoadingQueues(false);
+    }
+  };
+
+  const loadTags = async () => {
+    try {
+      setLoadingTags(true);
+      const response = await api.get('/tickets/tags/');
+      const tagsData = response.data.results || response.data;
+      setTags(tagsData);
+    } catch (error) {
+      console.error('Error loading tags:', error);
+    } finally {
+      setLoadingTags(false);
     }
   };
 
@@ -166,6 +232,56 @@ export default function TicketDetailScreen({ route, navigation }: any) {
       });
   };
 
+  const handleSaveChanges = async () => {
+    setShowConfirmSaveDialog(true);
+  };
+
+  const executeSaveChanges = async () => {
+    setSubmitting(true);
+    try {
+      const payload: any = {
+        priority: editPriority,
+      };
+
+      if (editQueueId) {
+        payload.queue = editQueueId;
+      }
+
+      if (editTagIds && editTagIds.length > 0) {
+        payload.tags = editTagIds;
+      }
+
+      await api.patch(`/tickets/${ticketId}/`, payload);
+      
+      // Reload ticket to get updated data
+      await loadTicket();
+      
+      setIsEditing(false);
+      
+      Toast.show({
+        type: 'success',
+        text1: t('common.success'),
+        text2: t('tickets.ticketUpdated', 'Ticket atualizado com sucesso'),
+      });
+    } catch (error: any) {
+      Toast.show({
+        type: 'error',
+        text1: t('common.error'),
+        text2: error.response?.data?.error || error.response?.data?.detail || t('common.errorSavingData'),
+      });
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const toggleTag = (tagId: number) => {
+    setEditTagIds(prev => 
+      prev.includes(tagId) 
+        ? prev.filter(id => id !== tagId)
+        : [...prev, tagId]
+    );
+  };
+
   if (loading || !ticket) {
     return (
       <View style={[styles.container, { backgroundColor: colors.background }]}>
@@ -234,6 +350,130 @@ export default function TicketDetailScreen({ route, navigation }: any) {
               <Text style={[styles.label, { color: colors.text }]}>{t('tickets.assignedTo')}: </Text>
               {ticket.assigned_to_name}
             </Text>
+          )}
+        </Card.Content>
+      </Card>
+
+      {/* Edição de Prioridade, Fila e Tags */}
+      <Card style={[styles.infoCard, { backgroundColor: colors.surface }]}>
+        <Card.Content>
+          <View style={styles.editHeader}>
+            <Text variant="titleMedium" style={{ color: colors.text }}>
+              {t('tickets.ticketSettings', 'Configurações do Ticket')}
+            </Text>
+            <Button
+              mode={isEditing ? 'contained' : 'outlined'}
+              onPress={() => setIsEditing(!isEditing)}
+              compact
+              style={{ marginLeft: 'auto' }}
+            >
+              {isEditing ? t('common.cancel') : t('common.edit')}
+            </Button>
+          </View>
+
+          {isEditing && (
+            <>
+              <Divider style={styles.divider} />
+              
+              {/* Prioridade */}
+              <Text variant="bodyMedium" style={[styles.label, { color: colors.text, marginTop: 16, marginBottom: 8 }]}>
+                {t('tickets.priority')}
+              </Text>
+              <View style={styles.chipContainer}>
+                {[
+                  { value: 'low', label: t('tickets.low') },
+                  { value: 'medium', label: t('tickets.medium') },
+                  { value: 'high', label: t('tickets.high') },
+                  { value: 'urgent', label: t('tickets.urgent') },
+                ].map((priority) => (
+                  <Chip
+                    key={priority.value}
+                    selected={editPriority === priority.value}
+                    onPress={() => setEditPriority(priority.value)}
+                    style={[
+                      styles.chip,
+                      editPriority === priority.value && { backgroundColor: priorityColors[priority.value] || colors.primary }
+                    ]}
+                    textStyle={{
+                      color: editPriority === priority.value ? '#FFFFFF' : colors.text
+                    }}
+                  >
+                    {priority.label}
+                  </Chip>
+                ))}
+              </View>
+
+              {/* Fila */}
+              <Text variant="bodyMedium" style={[styles.label, { color: colors.text, marginTop: 16, marginBottom: 8 }]}>
+                {t('tickets.queue')}
+              </Text>
+              <Menu
+                visible={queueMenuVisible}
+                onDismiss={() => setQueueMenuVisible(false)}
+                anchor={
+                  <Button
+                    mode="outlined"
+                    onPress={() => setQueueMenuVisible(true)}
+                    style={styles.dropdown}
+                    disabled={loadingQueues}
+                  >
+                    {queues.find(q => q.id === editQueueId)?.name || t('tickets.selectQueue', 'Selecionar Fila')}
+                  </Button>
+                }
+              >
+                <Menu.Item
+                  onPress={() => {
+                    setEditQueueId(null);
+                    setQueueMenuVisible(false);
+                  }}
+                  title={t('common.none')}
+                />
+                {queues.map((queue) => (
+                  <Menu.Item
+                    key={queue.id}
+                    onPress={() => {
+                      setEditQueueId(queue.id);
+                      setQueueMenuVisible(false);
+                    }}
+                    title={queue.name}
+                  />
+                ))}
+              </Menu>
+
+              {/* Tags */}
+              <Text variant="bodyMedium" style={[styles.label, { color: colors.text, marginTop: 16, marginBottom: 8 }]}>
+                {t('tickets.tags')}
+              </Text>
+              <View style={styles.chipContainer}>
+                {tags.map((tag) => (
+                  <Chip
+                    key={tag.id}
+                    selected={editTagIds.includes(tag.id)}
+                    onPress={() => toggleTag(tag.id)}
+                    style={[
+                      styles.chip,
+                      editTagIds.includes(tag.id) && { backgroundColor: tag.color || colors.primary }
+                    ]}
+                    textStyle={{
+                      color: editTagIds.includes(tag.id) ? '#FFFFFF' : colors.text
+                    }}
+                  >
+                    {tag.name}
+                  </Chip>
+                ))}
+              </View>
+
+              <Button
+                mode="contained"
+                onPress={handleSaveChanges}
+                loading={submitting}
+                disabled={submitting}
+                style={[styles.saveButton, { backgroundColor: colors.primary }]}
+                labelStyle={{ color: '#FFFFFF' }}
+              >
+                {t('common.save')}
+              </Button>
+            </>
           )}
         </Card.Content>
       </Card>
@@ -342,6 +582,17 @@ export default function TicketDetailScreen({ route, navigation }: any) {
         onCancel={() => setShowConfirmCloseDialog(false)}
         destructive={true}
       />
+
+      <ConfirmDialog
+        visible={showConfirmSaveDialog}
+        title={t('common.confirm', 'Confirmar')}
+        message={t('tickets.confirmUpdateTicket', 'Deseja salvar as alterações do ticket?')}
+        onConfirm={async () => {
+          setShowConfirmSaveDialog(false);
+          await executeSaveChanges();
+        }}
+        onCancel={() => setShowConfirmSaveDialog(false)}
+      />
     </ScrollView>
   );
 }
@@ -419,5 +670,31 @@ const styles = StyleSheet.create({
   },
   actionButton: {
     marginBottom: 10,
+  },
+  editHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 8,
+  },
+  divider: {
+    marginVertical: 12,
+  },
+  chipContainer: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    marginBottom: 8,
+    gap: 8,
+  },
+  chip: {
+    marginRight: 8,
+    marginBottom: 8,
+  },
+  dropdown: {
+    marginBottom: 16,
+  },
+  saveButton: {
+    marginTop: 16,
+    marginBottom: 8,
   },
 });
