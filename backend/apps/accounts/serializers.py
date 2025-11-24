@@ -65,7 +65,7 @@ class UserRegistrationSerializer(serializers.ModelSerializer):
     class Meta:
         model = User
         fields = [
-            'email', 'username', 'first_name', 'last_name',
+            'email', 'first_name', 'last_name',
             'password', 'password_confirm', 'corporation_name',
             'corporation_email', 'recaptcha_token'
         ]
@@ -102,6 +102,18 @@ class UserRegistrationSerializer(serializers.ModelSerializer):
                 raise serializers.ValidationError({
                     "recaptcha": "Validação CAPTCHA falhou."
                 })
+        
+        # Generate username from email if not provided
+        email = validated_data.get('email')
+        if 'username' not in validated_data or not validated_data.get('username'):
+            username = email.split('@')[0]  # Use part before @ as username
+            # Ensure username is unique
+            base_username = username
+            counter = 1
+            while User.objects.filter(username=username).exists():
+                username = f"{base_username}{counter}"
+                counter += 1
+            validated_data['username'] = username
         
         # Create user
         password = validated_data.pop('password')

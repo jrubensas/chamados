@@ -26,7 +26,6 @@ export default function CreateUserScreen({ navigation, route }: any) {
 
   const [formData, setFormData] = useState({
     email: '',
-    username: '',
     first_name: '',
     last_name: '',
     password: '',
@@ -49,7 +48,6 @@ export default function CreateUserScreen({ navigation, route }: any) {
       const response = await api.get(`/corporations/users/${userId}/`);
       setFormData({
         email: response.data.email || '',
-        username: response.data.username || '',
         first_name: response.data.first_name || '',
         last_name: response.data.last_name || '',
         password: '',
@@ -70,10 +68,6 @@ export default function CreateUserScreen({ navigation, route }: any) {
     // Validation
     if (!formData.email.trim()) {
       setErrors({ email: t('auth.fieldRequired') });
-      return;
-    }
-    if (!formData.username.trim()) {
-      setErrors({ username: t('auth.fieldRequired') });
       return;
     }
     if (!formData.first_name.trim()) {
@@ -104,7 +98,6 @@ export default function CreateUserScreen({ navigation, route }: any) {
     try {
       const payload: any = {
         email: formData.email,
-        username: formData.username,
         first_name: formData.first_name,
         last_name: formData.last_name,
         is_active: formData.is_active,
@@ -172,21 +165,6 @@ export default function CreateUserScreen({ navigation, route }: any) {
           theme={{ colors: { primary: colors.primary, onSurfaceVariant: colors.onSurfaceVariant } }}
         />
         {errors.email && <Text style={styles.errorText}>{Array.isArray(errors.email) ? errors.email[0] : errors.email}</Text>}
-
-        <TextInput
-          label={t('auth.username')}
-          value={formData.username}
-          onChangeText={(text) => {
-            setFormData({ ...formData, username: text });
-            setErrors({ ...errors, username: undefined });
-          }}
-          mode="outlined"
-          style={styles.input}
-          error={!!errors.username}
-          editable={canEdit}
-          theme={{ colors: { primary: colors.primary, onSurfaceVariant: colors.onSurfaceVariant } }}
-        />
-        {errors.username && <Text style={styles.errorText}>{Array.isArray(errors.username) ? errors.username[0] : errors.username}</Text>}
 
         <TextInput
           label={t('auth.firstName')}

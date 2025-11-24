@@ -186,14 +186,13 @@ class CorporationViewSet(viewsets.ModelViewSet):
         elif request.method == 'POST':
             # Create new user for the corporation
             email = request.data.get('email')
-            username = request.data.get('username')
             password = request.data.get('password')
             first_name = request.data.get('first_name')
             last_name = request.data.get('last_name')
             is_active = request.data.get('is_active', True)
             is_admin = request.data.get('is_admin', False)
             
-            if not all([email, username, password, first_name, last_name]):
+            if not all([email, password, first_name, last_name]):
                 return Response(
                     {'error': 'Todos os campos são obrigatórios.'},
                     status=status.HTTP_400_BAD_REQUEST
@@ -220,11 +219,14 @@ class CorporationViewSet(viewsets.ModelViewSet):
                     status=status.HTTP_400_BAD_REQUEST
                 )
             
-            if User.objects.filter(username=username).exists():
-                return Response(
-                    {'username': 'Este nome de usuário já está em uso.'},
-                    status=status.HTTP_400_BAD_REQUEST
-                )
+            # Generate username from email automatically
+            username = email.split('@')[0]  # Use part before @ as username
+            # Ensure username is unique
+            base_username = username
+            counter = 1
+            while User.objects.filter(username=username).exists():
+                username = f"{base_username}{counter}"
+                counter += 1
             
             # Create user
             user = User.objects.create_user(
