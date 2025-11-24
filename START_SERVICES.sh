@@ -15,6 +15,7 @@ fi
 
 # Usar SQLite se PostgreSQL não estiver disponível
 export USE_SQLITE=true
+export DJANGO_SETTINGS_MODULE=config.settings.development
 
 # Aplicar migrations
 echo "Aplicando migrations..."
