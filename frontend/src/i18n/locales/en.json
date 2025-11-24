@@ -187,6 +187,7 @@
     "confirmCreateQueue": "Do you want to create this queue?",
     "confirmUpdateQueue": "Do you want to save changes to this queue?",
     "productTemplatePlaceholder": "Question template for the product",
+    "productDescriptionPlaceholder": "Enter product description...",
     "errorLoadingData": "Error loading data",
     "errorSavingData": "Error saving data",
     "errorDeletingData": "Error deleting data",

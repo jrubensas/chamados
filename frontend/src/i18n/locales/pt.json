@@ -187,6 +187,7 @@
     "confirmCreateQueue": "Deseja criar esta fila?",
     "confirmUpdateQueue": "Deseja salvar as alterações desta fila?",
     "productTemplatePlaceholder": "Template de perguntas para o produto",
+    "productDescriptionPlaceholder": "Digite a descrição do produto...",
     "errorLoadingData": "Erro ao carregar dados",
     "errorSavingData": "Erro ao salvar dados",
     "errorDeletingData": "Erro ao excluir dados",

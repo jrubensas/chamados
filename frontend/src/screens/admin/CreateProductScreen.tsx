@@ -6,6 +6,7 @@ import { useTheme } from '../../contexts/ThemeContext';
 import api from '../../services/api';
 import Toast from 'react-native-toast-message';
 import ConfirmDialog from '../../components/ConfirmDialog';
+import RichTextEditor from '../../components/RichTextEditor';
 
 export default function CreateProductScreen({ navigation, route }: any) {
   const { t } = useTranslation();
@@ -130,6 +131,29 @@ export default function CreateProductScreen({ navigation, route }: any) {
     }
   };
 
+  const handleFileUpload = async (file: File): Promise<string> => {
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+      
+      const response = await api.post('/tickets/upload-file/', formData, {
+        headers: {
+          'Content-Type': 'multipart/form-data',
+        },
+      });
+      
+      return response.data.url;
+    } catch (error: any) {
+      const errorMessage = error.response?.data?.error || error.message || t('common.errorUploadingFile');
+      Toast.show({
+        type: 'error',
+        text1: t('common.error'),
+        text2: errorMessage,
+      });
+      throw error;
+    }
+  };
+
   const handleDelete = () => {
     if (!isEditing) return;
     setShowDeleteDialog(true);
@@ -170,19 +194,17 @@ export default function CreateProductScreen({ navigation, route }: any) {
         />
         {errors.name && <Text style={styles.errorText}>{errors.name}</Text>}
 
-        <TextInput
-          label={t('common.description')}
+        <Text variant="bodyMedium" style={[styles.label, { color: colors.text }]}>
+          {t('common.description')}
+        </Text>
+        <RichTextEditor
           value={formData.description}
-          onChangeText={(text) => {
-            setFormData({ ...formData, description: text });
+          onChange={(html) => {
+            setFormData({ ...formData, description: html });
             setErrors({ ...errors, description: undefined });
           }}
-          mode="outlined"
-          multiline
-          numberOfLines={4}
-          style={styles.input}
-          error={!!errors.description}
-          theme={{ colors: { primary: colors.primary, onSurfaceVariant: colors.onSurfaceVariant } }}
+          placeholder={t('admin.productDescriptionPlaceholder', 'Digite a descrição do produto...')}
+          onFileUpload={handleFileUpload}
         />
         {errors.description && <Text style={styles.errorText}>{errors.description}</Text>}
 
@@ -236,20 +258,17 @@ export default function CreateProductScreen({ navigation, route }: any) {
           />
         </View>
 
-        <TextInput
-          label={t('common.template')}
+        <Text variant="bodyMedium" style={[styles.label, { color: colors.text }]}>
+          {t('common.template')}
+        </Text>
+        <RichTextEditor
           value={formData.template}
-          onChangeText={(text) => {
-            setFormData({ ...formData, template: text });
+          onChange={(html) => {
+            setFormData({ ...formData, template: html });
             setErrors({ ...errors, template: undefined });
           }}
-          mode="outlined"
-          multiline
-          numberOfLines={8}
-          style={styles.input}
-          error={!!errors.template}
-          placeholder={t('admin.productTemplatePlaceholder')}
-          theme={{ colors: { primary: colors.primary, onSurfaceVariant: colors.onSurfaceVariant } }}
+          placeholder={t('admin.productTemplatePlaceholder', 'Digite o template do produto...')}
+          onFileUpload={handleFileUpload}
         />
         {errors.template && <Text style={styles.errorText}>{errors.template}</Text>}
 

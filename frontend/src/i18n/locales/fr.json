@@ -187,6 +187,7 @@
     "confirmCreateQueue": "Voulez-vous créer cette file d'attente?",
     "confirmUpdateQueue": "Voulez-vous enregistrer les modifications de cette file d'attente?",
     "productTemplatePlaceholder": "Modèle de questions pour le produit",
+    "productDescriptionPlaceholder": "Entrez la description du produit...",
     "errorLoadingData": "Erreur lors du chargement des données",
     "errorSavingData": "Erreur lors de l'enregistrement des données",
     "errorDeletingData": "Erreur lors de la suppression des données",
