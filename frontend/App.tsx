@@ -181,9 +181,18 @@ function ThemedAppContent() {
 }
 
 export default function App() {
+  // Extrair parâmetros da URL para inicializar tema
+  const [initialTheme, setInitialTheme] = useState<'light' | 'dark' | undefined>(() => {
+    if (typeof window !== 'undefined') {
+      const params = getUrlParams();
+      return params.theme || undefined;
+    }
+    return undefined;
+  });
+
   return (
     <I18nextProvider i18n={i18n}>
-      <ThemeProvider>
+      <ThemeProvider initialTheme={initialTheme}>
         <ThemedAppContent />
       </ThemeProvider>
     </I18nextProvider>
