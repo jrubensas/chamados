@@ -15,7 +15,14 @@ from apps.audit.utils import create_audit_log
 
 
 class KnowledgeBaseViewSet(viewsets.ModelViewSet):
-    """ViewSet for Knowledge Base"""
+    """
+    ViewSet para Base de Conhecimento
+    
+    Permite criar, listar, atualizar e deletar artigos da base de conhecimento.
+    Usuários não-admin só veem artigos publicados e aprovados.
+    Suporta filtros por status de publicação, aprovação e categoria.
+    Suporta busca por título, conteúdo e resumo.
+    """
     serializer_class = KnowledgeBaseSerializer
     permission_classes = [permissions.IsAuthenticated]
     filter_backends = [DjangoFilterBackend, SearchFilter, OrderingFilter]
@@ -153,7 +160,11 @@ class KnowledgeBaseViewSet(viewsets.ModelViewSet):
 
 
 class KnowledgeCategoryViewSet(viewsets.ModelViewSet):
-    """ViewSet for Knowledge Categories"""
+    """
+    ViewSet para Categorias da Base de Conhecimento
+    
+    Permite gerenciar categorias dos artigos da base de conhecimento.
+    """
     serializer_class = KnowledgeCategorySerializer
     permission_classes = [permissions.IsAuthenticated]
     
@@ -165,7 +176,11 @@ class KnowledgeCategoryViewSet(viewsets.ModelViewSet):
 
 
 class KnowledgeTagViewSet(viewsets.ModelViewSet):
-    """ViewSet for Knowledge Tags"""
+    """
+    ViewSet para Tags da Base de Conhecimento
+    
+    Permite gerenciar tags dos artigos da base de conhecimento.
+    """
     serializer_class = KnowledgeTagSerializer
     permission_classes = [permissions.IsAuthenticated]
     

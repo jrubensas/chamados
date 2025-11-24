@@ -14,6 +14,8 @@ from django_otp.plugins.otp_totp.models import TOTPDevice
 from qrcode import QRCode
 import io
 import base64
+from drf_yasg.utils import swagger_auto_schema
+from drf_yasg import openapi
 
 from .models import User, UserProfile
 from .serializers import (
@@ -24,6 +26,39 @@ from .serializers import (
 from apps.audit.utils import create_audit_log
 
 
+@swagger_auto_schema(
+    method='post',
+    operation_summary='Registrar nova corporação e usuário administrador',
+    operation_description='Cria uma nova corporação e um usuário administrador associado. Retorna tokens JWT para autenticação.',
+    request_body=UserRegistrationSerializer,
+    responses={
+        201: openapi.Response(
+            description='Registro realizado com sucesso',
+            schema=openapi.Schema(
+                type=openapi.TYPE_OBJECT,
+                properties={
+                    'user': openapi.Schema(type=openapi.TYPE_OBJECT, description='Dados do usuário criado'),
+                    'tokens': openapi.Schema(
+                        type=openapi.TYPE_OBJECT,
+                        properties={
+                            'access': openapi.Schema(type=openapi.TYPE_STRING, description='Token de acesso JWT'),
+                            'refresh': openapi.Schema(type=openapi.TYPE_STRING, description='Token de refresh JWT'),
+                        }
+                    ),
+                    'corporation': openapi.Schema(
+                        type=openapi.TYPE_OBJECT,
+                        properties={
+                            'code': openapi.Schema(type=openapi.TYPE_INTEGER, description='Código da corporação'),
+                            'name': openapi.Schema(type=openapi.TYPE_STRING, description='Nome da corporação'),
+                        }
+                    ),
+                }
+            )
+        ),
+        400: openapi.Response(description='Dados inválidos'),
+    },
+    tags=['Autenticação']
+)
 @api_view(['POST'])
 @permission_classes([permissions.AllowAny])
 def register(request):
@@ -72,6 +107,33 @@ def register(request):
     return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
 
+@swagger_auto_schema(
+    method='post',
+    operation_summary='Login de usuário',
+    operation_description='Autentica um usuário e retorna tokens JWT. Requer email, senha e código da corporação.',
+    request_body=LoginSerializer,
+    responses={
+        200: openapi.Response(
+            description='Login realizado com sucesso',
+            schema=openapi.Schema(
+                type=openapi.TYPE_OBJECT,
+                properties={
+                    'user': openapi.Schema(type=openapi.TYPE_OBJECT, description='Dados do usuário'),
+                    'corporation': openapi.Schema(type=openapi.TYPE_OBJECT, description='Dados da corporação'),
+                    'tokens': openapi.Schema(
+                        type=openapi.TYPE_OBJECT,
+                        properties={
+                            'access': openapi.Schema(type=openapi.TYPE_STRING, description='Token de acesso JWT'),
+                            'refresh': openapi.Schema(type=openapi.TYPE_STRING, description='Token de refresh JWT'),
+                        }
+                    ),
+                }
+            )
+        ),
+        400: openapi.Response(description='Credenciais inválidas'),
+    },
+    tags=['Autenticação']
+)
 @api_view(['POST'])
 @permission_classes([permissions.AllowAny])
 def login(request):
@@ -211,6 +273,17 @@ def logout(request):
         return Response({'error': str(e)}, status=status.HTTP_400_BAD_REQUEST)
 
 
+@swagger_auto_schema(
+    method='get',
+    operation_summary='Obter perfil do usuário atual',
+    operation_description='Retorna os dados do perfil do usuário autenticado.',
+    responses={
+        200: UserSerializer,
+        401: openapi.Response(description='Não autenticado'),
+    },
+    security=[{'Bearer': []}],
+    tags=['Autenticação']
+)
 @api_view(['GET'])
 @permission_classes([permissions.IsAuthenticated])
 def profile(request):
@@ -221,6 +294,32 @@ def profile(request):
     return Response(serializer.data)
 
 
+@swagger_auto_schema(
+    method='put',
+    operation_summary='Atualizar perfil do usuário',
+    operation_description='Atualiza os dados do perfil do usuário autenticado. Use PUT para atualização completa ou PATCH para parcial.',
+    request_body=UserSerializer,
+    responses={
+        200: UserSerializer,
+        400: openapi.Response(description='Dados inválidos'),
+        401: openapi.Response(description='Não autenticado'),
+    },
+    security=[{'Bearer': []}],
+    tags=['Autenticação']
+)
+@swagger_auto_schema(
+    method='patch',
+    operation_summary='Atualizar perfil do usuário (parcial)',
+    operation_description='Atualiza parcialmente os dados do perfil do usuário autenticado.',
+    request_body=UserSerializer,
+    responses={
+        200: UserSerializer,
+        400: openapi.Response(description='Dados inválidos'),
+        401: openapi.Response(description='Não autenticado'),
+    },
+    security=[{'Bearer': []}],
+    tags=['Autenticação']
+)
 @api_view(['PUT', 'PATCH'])
 @permission_classes([permissions.IsAuthenticated])
 def update_profile(request):

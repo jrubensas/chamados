@@ -14,7 +14,16 @@ from .serializers import AuditLogSerializer
 
 
 class AuditLogViewSet(viewsets.ReadOnlyModelViewSet):
-    """ViewSet for Audit Logs (read-only)"""
+    """
+    ViewSet para Logs de Auditoria (somente leitura)
+    
+    Permite visualizar logs de auditoria do sistema.
+    Superusuários podem ver todos os logs.
+    Admins podem ver logs de sua corporação.
+    Usuários regulares podem ver apenas seus próprios logs.
+    Suporta filtros por tipo de ação, modelo e usuário.
+    Suporta filtro por período (parâmetro 'days').
+    """
     serializer_class = AuditLogSerializer
     permission_classes = [permissions.IsAuthenticated]
     filter_backends = [DjangoFilterBackend, SearchFilter, OrderingFilter]

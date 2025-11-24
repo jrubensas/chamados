@@ -8,6 +8,8 @@ from django_filters.rest_framework import DjangoFilterBackend
 from rest_framework.filters import SearchFilter, OrderingFilter
 from django.utils import timezone
 from django.db import models
+from drf_yasg.utils import swagger_auto_schema
+from drf_yasg import openapi
 
 from .models import (
     Ticket, TicketTag, TicketTagRelation, TicketQueue,
@@ -25,7 +27,11 @@ from apps.common.utils import get_client_ip
 
 class TicketViewSet(viewsets.ModelViewSet):
     """
-    ViewSet for Ticket management
+    ViewSet para gerenciamento de Tickets
+    
+    Permite criar, listar, atualizar e deletar tickets.
+    Suporta filtros por status, prioridade, origem e agente atribuído.
+    Suporta busca por número do ticket, título, descrição e email do cliente.
     """
     serializer_class = TicketSerializer
     permission_classes = [permissions.IsAuthenticated]
@@ -120,6 +126,24 @@ class TicketViewSet(viewsets.ModelViewSet):
                 logger = logging.getLogger(__name__)
                 logger.warning(f"Error assigning tags to ticket: {e}")
     
+    @swagger_auto_schema(
+        method='post',
+        operation_summary='Atribuir ticket a um agente',
+        operation_description='Atribui um ticket a um agente específico da corporação.',
+        request_body=openapi.Schema(
+            type=openapi.TYPE_OBJECT,
+            required=['agent_id'],
+            properties={
+                'agent_id': openapi.Schema(type=openapi.TYPE_INTEGER, description='ID do agente'),
+            }
+        ),
+        responses={
+            200: TicketSerializer,
+            400: openapi.Response(description='Dados inválidos'),
+            404: openapi.Response(description='Ticket ou agente não encontrado'),
+        },
+        tags=['Tickets']
+    )
     @action(detail=True, methods=['post'])
     def assign(self, request, pk=None):
         """Assign ticket to agent"""
@@ -236,6 +260,16 @@ class TicketViewSet(viewsets.ModelViewSet):
         
         return Response(TicketSerializer(ticket).data)
     
+    @swagger_auto_schema(
+        method='post',
+        operation_summary='Fechar ticket',
+        operation_description='Fecha um ticket e opcionalmente gera um artigo na base de conhecimento.',
+        responses={
+            200: TicketSerializer,
+            404: openapi.Response(description='Ticket não encontrado'),
+        },
+        tags=['Tickets']
+    )
     @action(detail=True, methods=['post'])
     def close(self, request, pk=None):
         """Close ticket"""

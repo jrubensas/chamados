@@ -18,8 +18,12 @@ from django.core.exceptions import ValidationError
 
 class CorporationViewSet(viewsets.ModelViewSet):
     """
-    ViewSet for Corporation management
-    Only accessible by superusers or corporation admins
+    ViewSet para gerenciamento de Corporações
+    
+    Permite criar, listar, atualizar e deletar corporações.
+    Apenas superusuários podem criar corporações diretamente.
+    Usuários regulares podem ver apenas suas próprias corporações.
+    Suporta busca por nome, email e código.
     """
     queryset = Corporation.objects.filter(is_deleted=False)
     serializer_class = CorporationSerializer
