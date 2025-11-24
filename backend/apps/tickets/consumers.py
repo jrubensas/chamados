@@ -22,6 +22,9 @@ class TicketConsumer(AsyncWebsocketConsumer):
         """
         Conecta o cliente WebSocket e adiciona ao grupo da corporação
         """
+        import logging
+        logger = logging.getLogger(__name__)
+        
         # Obter token da query string
         query_string = self.scope.get('query_string', b'').decode()
         token = None
@@ -29,14 +32,17 @@ class TicketConsumer(AsyncWebsocketConsumer):
         # Tentar obter token da query string
         if 'token=' in query_string:
             token = query_string.split('token=')[1].split('&')[0]
+            logger.info(f"Token obtido da query string: {token[:20]}...")
         else:
             # Tentar obter do header
             headers = dict(self.scope.get('headers', []))
             auth_header = headers.get(b'authorization', b'').decode()
             if auth_header.startswith('Bearer '):
                 token = auth_header.split(' ')[1]
+                logger.info(f"Token obtido do header: {token[:20]}...")
         
         if not token:
+            logger.warning("WebSocket connection rejected: no token provided")
             await self.close()
             return
         
@@ -55,11 +61,13 @@ class TicketConsumer(AsyncWebsocketConsumer):
             # Obter usuário e corporação
             user = await self.get_user(user_id)
             if not user:
+                logger.warning(f"WebSocket connection rejected: user {user_id} not found")
                 await self.close()
                 return
             
             corporation = await self.get_corporation(user)
             if not corporation:
+                logger.warning(f"WebSocket connection rejected: user {user_id} has no active corporation")
                 await self.close()
                 return
             
@@ -67,12 +75,15 @@ class TicketConsumer(AsyncWebsocketConsumer):
             self.corporation_code = str(corporation.code)
             self.room_group_name = f'tickets_{self.corporation_code}'
             
+            logger.info(f"WebSocket connecting user {user_id} to corporation {self.corporation_code}")
+            
             await self.channel_layer.group_add(
                 self.room_group_name,
                 self.channel_name
             )
             
             await self.accept()
+            logger.info(f"WebSocket connected successfully for user {user_id}")
             
         except (InvalidToken, TokenError, Exception) as e:
             import logging
