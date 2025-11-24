@@ -1,0 +1,56 @@
+╔══════════════════════════════════════════════════════════════╗
+║     📱 ACESSAR FRONTEND REACT NATIVE - INSTRUÇÕES 📱        ║
+╚══════════════════════════════════════════════════════════════╝
+
+✅ O frontend está CONFIGURADO e PRONTO!
+
+🚀 PARA ACESSAR:
+
+1. Abra um NOVO terminal (ou use o atual)
+
+2. Execute:
+   cd /home/user/Test_001/frontend
+   npx expo start --web --lan
+
+3. AGUARDE aparecer no terminal uma mensagem como:
+   "Web is waiting on http://172.22.229.33:19006"
+   OU
+   "Web Bundled successfully"
+
+4. Acesse a URL que aparecer no terminal!
+
+═══════════════════════════════════════════════════════════════
+
+🌐 URLs ESPERADAS:
+
+   • Web: http://172.22.229.33:19006
+   • Metro: exp://172.22.229.33:8081
+   • DevTools: http://172.22.229.33:19000
+
+═══════════════════════════════════════════════════════════════
+
+📱 PARA MOBILE (Android/iOS):
+
+1. Instale "Expo Go" no celular
+2. Execute: npx expo start --lan
+3. Escaneie o QR code
+4. App abrirá no celular!
+
+═══════════════════════════════════════════════════════════════
+
+🔑 LOGIN NO FRONTEND:
+
+   Email: agente@example.com
+   Password: agente123
+   Código: 10000
+
+═══════════════════════════════════════════════════════════════
+
+✅ BACKEND JÁ ESTÁ RODANDO:
+   http://172.22.229.33:8000
+
+╚══════════════════════════════════════════════════════════════╝
+
+IMPORTANTE: O Expo precisa rodar em um terminal para você ver
+as URLs. Execute o comando acima e aguarde a URL aparecer!
+

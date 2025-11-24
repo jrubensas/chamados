@@ -1,0 +1,139 @@
+import React, { useEffect } from 'react';
+import { NavigationContainer } from '@react-navigation/native';
+import { createStackNavigator } from '@react-navigation/stack';
+import { Provider as PaperProvider } from 'react-native-paper';
+import { I18nextProvider } from 'react-i18next';
+import Toast from 'react-native-toast-message';
+import { StatusBar } from 'expo-status-bar';
+import i18n from './src/i18n';
+import { AuthProvider } from './src/contexts/AuthContext';
+import { ThemeProvider, useTheme } from './src/contexts/ThemeContext';
+import AuthNavigator from './src/navigation/AuthNavigator';
+import MainNavigator from './src/navigation/MainNavigator';
+import { useAuth } from './src/hooks/useAuth';
+
+// Suprimir avisos de depreciação do React Native Web (opcional)
+if (typeof __DEV__ !== 'undefined' && __DEV__) {
+  const originalWarn = console.warn;
+  console.warn = (...args: any[]) => {
+    if (
+      typeof args[0] === 'string' &&
+      (args[0].includes('shadow*') || 
+       args[0].includes('pointerEvents') ||
+       args[0].includes('useNativeDriver') ||
+       args[0].includes('Download the React DevTools') ||
+       args[0].includes('style.resizeMode is deprecated') ||
+       args[0].includes('style.tintColor is deprecated') ||
+       args[0].includes('resizeMode') ||
+       args[0].includes('tintColor') ||
+       args[0].includes('Image: style.resizeMode') ||
+       args[0].includes('Image: style.tintColor'))
+    ) {
+      return; // Suprimir avisos específicos do React Native Web
+    }
+    originalWarn(...args);
+  };
+}
+
+const Stack = createStackNavigator();
+
+function AppContent() {
+  const { isAuthenticated, loading } = useAuth();
+  const { theme } = useTheme();
+  const navigationRef = React.useRef<any>(null);
+
+  // Handle URL-based routing for public login
+  useEffect(() => {
+    if (typeof window !== 'undefined' && !isAuthenticated && !loading) {
+      const checkUrl = () => {
+        const pathMatch = window.location.pathname.match(/\/login\/(\d+)/);
+        const hashMatch = window.location.hash.match(/\/login\/(\d+)/);
+        const code = pathMatch?.[1] || hashMatch?.[1];
+        
+        if (code && navigationRef.current) {
+          navigationRef.current.navigate('Auth', {
+            screen: 'PublicLogin',
+            params: { corporationCode: code },
+          });
+        }
+      };
+      
+      // Check on mount
+      checkUrl();
+      
+      // Listen for hash changes
+      window.addEventListener('hashchange', checkUrl);
+      return () => window.removeEventListener('hashchange', checkUrl);
+    }
+  }, [isAuthenticated, loading]);
+
+  if (loading) {
+    return null; // Or a loading screen
+  }
+
+  // Handle deep linking for public login
+  const linking = {
+    prefixes: ['http://172.22.229.33:8081', 'http://172.22.229.33:19006', 'ticketsystem://'],
+    config: {
+      screens: {
+        Auth: {
+          screens: {
+            PublicLogin: {
+              path: 'login/:corporationCode',
+              parse: {
+                corporationCode: (corporationCode: string) => corporationCode,
+              },
+            },
+            Login: 'login',
+            Register: 'register',
+            ForgotPassword: 'forgot-password',
+          },
+        },
+        Main: {
+          screens: {
+            Tickets: 'tickets',
+            Knowledge: 'knowledge',
+            Profile: 'profile',
+          },
+        },
+      },
+    },
+  };
+
+  return (
+    <NavigationContainer ref={navigationRef} linking={linking}>
+      <StatusBar style={theme.dark ? 'light' : 'dark'} />
+      <Stack.Navigator screenOptions={{ headerShown: false }}>
+        {isAuthenticated ? (
+          <Stack.Screen name="Main" component={MainNavigator} />
+        ) : (
+          <Stack.Screen name="Auth" component={AuthNavigator} />
+        )}
+      </Stack.Navigator>
+    </NavigationContainer>
+  );
+}
+
+function ThemedAppContent() {
+  const { theme } = useTheme();
+  
+  return (
+    <PaperProvider theme={theme}>
+      <AuthProvider>
+        <AppContent />
+        <Toast />
+      </AuthProvider>
+    </PaperProvider>
+  );
+}
+
+export default function App() {
+  return (
+    <I18nextProvider i18n={i18n}>
+      <ThemeProvider>
+        <ThemedAppContent />
+      </ThemeProvider>
+    </I18nextProvider>
+  );
+}
+

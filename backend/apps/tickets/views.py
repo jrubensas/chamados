@@ -1,0 +1,653 @@
+"""
+Views for tickets app
+"""
+from rest_framework import viewsets, permissions, status, serializers
+from rest_framework.decorators import action, api_view, permission_classes
+from rest_framework.response import Response
+from django_filters.rest_framework import DjangoFilterBackend
+from rest_framework.filters import SearchFilter, OrderingFilter
+from django.utils import timezone
+from django.db import models
+
+from .models import (
+    Ticket, TicketTag, TicketTagRelation, TicketQueue,
+    TicketQueueRelation, TicketComment, TicketAttachment,
+    Product, ProductCategory, TicketStatus
+)
+from .serializers import (
+    TicketSerializer, TicketTagSerializer, TicketQueueSerializer,
+    TicketCommentSerializer, TicketAttachmentSerializer,
+    ProductSerializer, ProductCategorySerializer, PublicTicketCreateSerializer
+)
+from apps.audit.utils import create_audit_log
+from apps.common.utils import get_client_ip
+
+
+class TicketViewSet(viewsets.ModelViewSet):
+    """
+    ViewSet for Ticket management
+    """
+    serializer_class = TicketSerializer
+    permission_classes = [permissions.IsAuthenticated]
+    filter_backends = [DjangoFilterBackend, SearchFilter, OrderingFilter]
+    filterset_fields = ['status', 'priority', 'source', 'assigned_to']
+    search_fields = ['ticket_number', 'title', 'description', 'customer_email']
+    ordering_fields = ['opened_at', 'priority', 'status']
+    ordering = ['-opened_at']
+    
+    def get_queryset(self):
+        # Get corporation from request
+        corporation = getattr(self.request, 'corporation', None)
+        if not corporation:
+            return Ticket.objects.none()
+        
+        queryset = Ticket.objects.filter(
+            corporation=corporation,
+            is_deleted=False
+        )
+        
+        # Filter by assigned user if not admin
+        user = self.request.user
+        if not user.is_superuser:
+            from apps.accounts.models import UserCorporation
+            user_corp = UserCorporation.objects.filter(
+                user=user,
+                corporation=corporation,
+                is_admin=False,
+                is_active=True
+            ).first()
+            
+            if user_corp and user_corp.role != 'admin':
+                # Regular agents can only see their assigned tickets or unassigned
+                queryset = queryset.filter(
+                    models.Q(assigned_to=user) | models.Q(assigned_to__isnull=True)
+                )
+        
+        return queryset
+    
+    def perform_create(self, serializer):
+        corporation = getattr(self.request, 'corporation', None)
+        if not corporation:
+            raise serializers.ValidationError('Corporação não encontrada.')
+        
+        ticket = serializer.save(
+            corporation=corporation,
+            created_by=self.request.user,
+            source='agent'
+        )
+        
+        # Create audit log (with error handling)
+        try:
+            create_audit_log(
+                user=self.request.user,
+                corporation=corporation,
+                action='Ticket created',
+                action_type='create',
+                model_name='Ticket',
+                content_object=ticket,
+                request=self.request
+            )
+        except Exception as e:
+            import logging
+            logger = logging.getLogger(__name__)
+            logger.warning(f"Error creating audit log for ticket: {e}")
+        
+        # Handle queue assignment if provided
+        queue_id = self.request.data.get('queue')
+        if queue_id:
+            try:
+                from .models import TicketQueue, TicketQueueRelation
+                queue = TicketQueue.objects.get(id=queue_id, corporation=corporation)
+                TicketQueueRelation.objects.get_or_create(ticket=ticket, queue=queue)
+            except Exception as e:
+                import logging
+                logger = logging.getLogger(__name__)
+                logger.warning(f"Error assigning queue to ticket: {e}")
+        
+        # Handle tag assignment if provided
+        tag_ids = self.request.data.get('tags', [])
+        if tag_ids and isinstance(tag_ids, list):
+            try:
+                from .models import TicketTag, TicketTagRelation
+                for tag_id in tag_ids:
+                    try:
+                        tag = TicketTag.objects.get(id=tag_id, corporation=corporation)
+                        TicketTagRelation.objects.get_or_create(ticket=ticket, tag=tag)
+                    except TicketTag.DoesNotExist:
+                        pass
+            except Exception as e:
+                import logging
+                logger = logging.getLogger(__name__)
+                logger.warning(f"Error assigning tags to ticket: {e}")
+    
+    @action(detail=True, methods=['post'])
+    def assign(self, request, pk=None):
+        """Assign ticket to agent"""
+        ticket = self.get_object()
+        agent_id = request.data.get('agent_id')
+        
+        try:
+            from apps.accounts.models import User
+            agent = User.objects.get(id=agent_id)
+            
+            # Check if agent belongs to corporation
+            user_corp = agent.corporations.filter(
+                corporation=ticket.corporation,
+                is_active=True
+            ).first()
+            
+            if not user_corp:
+                return Response(
+                    {'error': 'Agente não pertence a esta corporação.'},
+                    status=status.HTTP_400_BAD_REQUEST
+                )
+            
+            ticket.assigned_to = agent
+            ticket.save()
+            
+            create_audit_log(
+                user=request.user,
+                corporation=ticket.corporation,
+                action=f'Ticket assigned to {agent.email}',
+                action_type='update',
+                model_name='Ticket',
+                content_object=ticket,
+                request=request
+            )
+            
+            return Response(TicketSerializer(ticket).data)
+        except User.DoesNotExist:
+            return Response(
+                {'error': 'Agente não encontrado.'},
+                status=status.HTTP_404_NOT_FOUND
+            )
+    
+    @action(detail=True, methods=['post'])
+    def assign_tag(self, request, pk=None):
+        """Assign tag to ticket"""
+        ticket = self.get_object()
+        tag_id = request.data.get('tag_id')
+        
+        if not tag_id:
+            return Response(
+                {'error': 'ID da tag é obrigatório.'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        
+        try:
+            tag = TicketTag.objects.get(id=tag_id, corporation=ticket.corporation)
+            TicketTagRelation.objects.get_or_create(ticket=ticket, tag=tag)
+        except TicketTag.DoesNotExist:
+            return Response(
+                {'error': 'Tag não encontrada.'},
+                status=status.HTTP_404_NOT_FOUND
+            )
+        
+        create_audit_log(
+            user=request.user,
+            corporation=ticket.corporation,
+            action=f'Tag {tag.name} assigned to ticket',
+            action_type='update',
+            model_name='Ticket',
+            content_object=ticket,
+            request=request
+        )
+        
+        return Response(TicketSerializer(ticket).data)
+    
+    @action(detail=True, methods=['post'])
+    def transfer(self, request, pk=None):
+        """Transfer ticket to another agent or queue"""
+        ticket = self.get_object()
+        agent_id = request.data.get('agent_id')
+        queue_id = request.data.get('queue_id')
+        
+        if agent_id:
+            try:
+                from apps.accounts.models import User
+                agent = User.objects.get(id=agent_id)
+                ticket.assigned_to = agent
+                ticket.save()
+            except User.DoesNotExist:
+                return Response(
+                    {'error': 'Agente não encontrado.'},
+                    status=status.HTTP_404_NOT_FOUND
+                )
+        
+        if queue_id:
+            try:
+                queue = TicketQueue.objects.get(id=queue_id, corporation=ticket.corporation)
+                TicketQueueRelation.objects.get_or_create(ticket=ticket, queue=queue)
+            except TicketQueue.DoesNotExist:
+                return Response(
+                    {'error': 'Fila não encontrada.'},
+                    status=status.HTTP_404_NOT_FOUND
+                )
+        
+        create_audit_log(
+            user=request.user,
+            corporation=ticket.corporation,
+            action='Ticket transferred',
+            action_type='update',
+            model_name='Ticket',
+            content_object=ticket,
+            request=request
+        )
+        
+        return Response(TicketSerializer(ticket).data)
+    
+    @action(detail=True, methods=['post'])
+    def close(self, request, pk=None):
+        """Close ticket"""
+        ticket = self.get_object()
+        ticket.status = 'closed'
+        ticket.closed_at = timezone.now()
+        ticket.save()
+        
+        # Generate knowledge if enabled
+        try:
+            if ticket.corporation.settings.auto_generate_knowledge:
+                from apps.knowledge.tasks import generate_knowledge_from_ticket
+                # This would be a Celery task in production
+                generate_knowledge_from_ticket.delay(ticket.id)
+        except:
+            pass
+        
+        create_audit_log(
+            user=request.user,
+            corporation=ticket.corporation,
+            action='Ticket closed',
+            action_type='update',
+            model_name='Ticket',
+            content_object=ticket,
+            request=request
+        )
+        
+        return Response(TicketSerializer(ticket).data)
+    
+    @action(detail=True, methods=['get'])
+    def comments(self, request, pk=None):
+        """Get ticket comments"""
+        ticket = self.get_object()
+        comments = ticket.comments.filter(is_deleted=False)
+        serializer = TicketCommentSerializer(comments, many=True)
+        return Response(serializer.data)
+    
+    @action(detail=True, methods=['post'])
+    def add_comment(self, request, pk=None):
+        """Add comment to ticket"""
+        ticket = self.get_object()
+        serializer = TicketCommentSerializer(data=request.data)
+        
+        if serializer.is_valid():
+            comment = serializer.save(
+                ticket=ticket,
+                user=request.user
+            )
+            
+            # Update first response time if needed
+            if not ticket.first_response_at:
+                ticket.first_response_at = timezone.now()
+                ticket.save()
+            
+            create_audit_log(
+                user=request.user,
+                corporation=ticket.corporation,
+                action='Comment added to ticket',
+                action_type='create',
+                model_name='TicketComment',
+                content_object=comment,
+                request=request
+            )
+            
+            return Response(TicketCommentSerializer(comment).data, status=status.HTTP_201_CREATED)
+        
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+    
+    @action(detail=False, methods=['post'], url_path='upload-file')
+    def upload_file(self, request):
+        """Upload file to MinIO and return URL (for rich text editor)"""
+        if 'file' not in request.FILES:
+            return Response(
+                {'error': 'Arquivo não fornecido.'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        
+        file = request.FILES['file']
+        corporation = getattr(request, 'corporation', None)
+        
+        if not corporation:
+            return Response(
+                {'error': 'Corporação não encontrada.'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        
+        try:
+            import uuid
+            import os
+            import logging
+            from django.core.files.storage import default_storage
+            from django.conf import settings
+            
+            logger = logging.getLogger(__name__)
+            
+            file_ext = os.path.splitext(file.name)[1]
+            # Organize by corporation: corporations/{code}/uploads/{uuid}.ext
+            object_name = f"corporations/{corporation.code}/uploads/{uuid.uuid4()}{file_ext}"
+            
+            content_type = file.content_type or 'application/octet-stream'
+            
+            # Try MinIO first, fallback to local storage
+            from apps.common.storage_backends import get_minio_client
+            minio_client = get_minio_client()
+            
+            if minio_client.is_available():
+                try:
+                    file_url = minio_client.upload_file(file, object_name, content_type)
+                    logger.info(f"File uploaded to MinIO: {object_name}")
+                except Exception as minio_error:
+                    logger.warning(f"MinIO upload failed, using local storage: {str(minio_error)}")
+                    # Fallback to local storage
+                    file.seek(0)
+                    file_path = default_storage.save(object_name, file)
+                    file_url = default_storage.url(file_path)
+                    if not file_url.startswith('http'):
+                        scheme = 'https' if request.is_secure() else 'http'
+                        host = request.get_host()
+                        file_url = f"{scheme}://{host}{file_url}" if file_url.startswith('/') else f"{scheme}://{host}/{file_url}"
+            else:
+                logger.info("MinIO not available, using local storage")
+                # Use local storage
+                file.seek(0)
+                file_path = default_storage.save(object_name, file)
+                file_url = default_storage.url(file_path)
+                if not file_url.startswith('http'):
+                    scheme = 'https' if request.is_secure() else 'http'
+                    host = request.get_host()
+                    file_url = f"{scheme}://{host}{file_url}" if file_url.startswith('/') else f"{scheme}://{host}/{file_url}"
+            
+            return Response({
+                'url': file_url,
+                'filename': file.name,
+                'size': file.size,
+                'type': content_type
+            }, status=status.HTTP_201_CREATED)
+        except Exception as e:
+            import traceback
+            logger.error(f"Upload error: {str(e)}\n{traceback.format_exc()}")
+            return Response(
+                {'error': f'Erro ao fazer upload: {str(e)}'},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR
+            )
+    
+    @action(detail=True, methods=['post'])
+    def upload_attachment(self, request, pk=None):
+        """Upload attachment to ticket"""
+        ticket = self.get_object()
+        
+        if 'file' not in request.FILES:
+            return Response(
+                {'error': 'Arquivo não fornecido.'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        
+        file = request.FILES['file']
+        
+        try:
+            attachment = upload_ticket_attachment(file, ticket, request.user)
+            
+            create_audit_log(
+                user=request.user,
+                corporation=ticket.corporation,
+                action='Attachment uploaded to ticket',
+                action_type='create',
+                model_name='TicketAttachment',
+                content_object=attachment,
+                request=request
+            )
+            
+            return Response(
+                TicketAttachmentSerializer(attachment).data,
+                status=status.HTTP_201_CREATED
+            )
+        except Exception as e:
+            return Response(
+                {'error': str(e)},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR
+            )
+    
+    @action(detail=True, methods=['delete'], url_path='attachments/(?P<attachment_id>[^/.]+)')
+    def delete_attachment(self, request, pk=None, attachment_id=None):
+        """Delete attachment from ticket"""
+        ticket = self.get_object()
+        
+        try:
+            attachment = TicketAttachment.objects.get(
+                id=attachment_id,
+                ticket=ticket
+            )
+            
+            delete_ticket_attachment(attachment)
+            
+            create_audit_log(
+                user=request.user,
+                corporation=ticket.corporation,
+                action='Attachment deleted from ticket',
+                action_type='delete',
+                model_name='TicketAttachment',
+                content_object=attachment,
+                request=request
+            )
+            
+            return Response(
+                {'message': 'Anexo excluído com sucesso.'},
+                status=status.HTTP_200_OK
+            )
+        except TicketAttachment.DoesNotExist:
+            return Response(
+                {'error': 'Anexo não encontrado.'},
+                status=status.HTTP_404_NOT_FOUND
+            )
+
+
+class TicketTagViewSet(viewsets.ModelViewSet):
+    """ViewSet for Ticket Tags"""
+    serializer_class = TicketTagSerializer
+    permission_classes = [permissions.IsAuthenticated]
+    
+    def get_queryset(self):
+        corporation = getattr(self.request, 'corporation', None)
+        if not corporation:
+            return TicketTag.objects.none()
+        return TicketTag.objects.filter(corporation=corporation, is_deleted=False)
+    
+    def perform_create(self, serializer):
+        corporation = getattr(self.request, 'corporation', None)
+        if not corporation:
+            raise serializers.ValidationError('Corporação não encontrada.')
+        
+        tag = serializer.save(corporation=corporation)
+        
+        create_audit_log(
+            user=self.request.user,
+            corporation=corporation,
+            action='Tag created',
+            action_type='create',
+            model_name='TicketTag',
+            content_object=tag,
+            request=self.request
+        )
+
+
+class TicketQueueViewSet(viewsets.ModelViewSet):
+    """ViewSet for Ticket Queues"""
+    serializer_class = TicketQueueSerializer
+    permission_classes = [permissions.IsAuthenticated]
+    
+    def get_queryset(self):
+        corporation = getattr(self.request, 'corporation', None)
+        if not corporation:
+            return TicketQueue.objects.none()
+        return TicketQueue.objects.filter(corporation=corporation, is_deleted=False)
+    
+    def perform_create(self, serializer):
+        corporation = getattr(self.request, 'corporation', None)
+        if not corporation:
+            raise serializers.ValidationError('Corporação não encontrada.')
+        
+        queue = serializer.save(corporation=corporation)
+        
+        create_audit_log(
+            user=self.request.user,
+            corporation=corporation,
+            action='Queue created',
+            action_type='create',
+            model_name='TicketQueue',
+            content_object=queue,
+            request=self.request
+        )
+
+
+class ProductCategoryViewSet(viewsets.ModelViewSet):
+    """ViewSet for Product Categories"""
+    serializer_class = ProductCategorySerializer
+    permission_classes = [permissions.IsAuthenticated]
+    
+    def get_queryset(self):
+        corporation = getattr(self.request, 'corporation', None)
+        if not corporation:
+            return ProductCategory.objects.none()
+        return ProductCategory.objects.filter(corporation=corporation, is_deleted=False)
+    
+    def perform_create(self, serializer):
+        corporation = getattr(self.request, 'corporation', None)
+        if not corporation:
+            raise serializers.ValidationError('Corporação não encontrada.')
+        
+        category = serializer.save(corporation=corporation)
+        
+        create_audit_log(
+            user=self.request.user,
+            corporation=corporation,
+            action='Product category created',
+            action_type='create',
+            model_name='ProductCategory',
+            content_object=category,
+            request=self.request
+        )
+
+
+class ProductViewSet(viewsets.ModelViewSet):
+    """ViewSet for Products"""
+    serializer_class = ProductSerializer
+    permission_classes = [permissions.IsAuthenticated]
+    
+    def get_queryset(self):
+        corporation = getattr(self.request, 'corporation', None)
+        if not corporation:
+            return Product.objects.none()
+        queryset = Product.objects.filter(corporation=corporation, is_deleted=False)
+        
+        # Filter by category if provided
+        category_id = self.request.query_params.get('category', None)
+        if category_id:
+            queryset = queryset.filter(category_id=category_id)
+        
+        return queryset
+    
+    def perform_create(self, serializer):
+        corporation = getattr(self.request, 'corporation', None)
+        if not corporation:
+            raise serializers.ValidationError('Corporação não encontrada.')
+        
+        import uuid
+        # Generate unique public_link if not provided
+        data = serializer.validated_data
+        if not data.get('public_link'):
+            public_link = f"{uuid.uuid4().hex[:16]}"
+            # Ensure uniqueness
+            while Product.objects.filter(public_link=public_link).exists():
+                public_link = f"{uuid.uuid4().hex[:16]}"
+            data['public_link'] = public_link
+        
+        product = serializer.save(corporation=corporation)
+        
+        create_audit_log(
+            user=self.request.user,
+            corporation=corporation,
+            action='Product created',
+            action_type='create',
+            model_name='Product',
+            content_object=product,
+            request=self.request
+        )
+
+
+@api_view(['POST'])
+@permission_classes([permissions.AllowAny])
+def create_ticket_public(request, public_link):
+    """
+    Create ticket from public link (no authentication required)
+    """
+    try:
+        product = Product.objects.get(public_link=public_link, is_active=True)
+    except Product.DoesNotExist:
+        return Response(
+            {'error': 'Link inválido.'},
+            status=status.HTTP_404_NOT_FOUND
+        )
+    
+    serializer = PublicTicketCreateSerializer(data=request.data, context={'product': product})
+    if serializer.is_valid():
+        # Validate CAPTCHA if required
+        if product.corporation.settings.require_captcha:
+            recaptcha_token = request.data.get('recaptcha_token')
+            if not recaptcha_token:
+                return Response(
+                    {'error': 'CAPTCHA é obrigatório.'},
+                    status=status.HTTP_400_BAD_REQUEST
+                )
+            
+            # Validate CAPTCHA
+            from django.conf import settings
+            import requests
+            
+            recaptcha_response = requests.post(
+                'https://www.google.com/recaptcha/api/siteverify',
+                data={
+                    'secret': settings.RECAPTCHA_PRIVATE_KEY,
+                    'response': recaptcha_token
+                }
+            )
+            result = recaptcha_response.json()
+            
+            if not result.get('success') or result.get('score', 0) < settings.RECAPTCHA_REQUIRED_SCORE:
+                return Response(
+                    {'error': 'Validação CAPTCHA falhou.'},
+                    status=status.HTTP_400_BAD_REQUEST
+                )
+        
+        ticket = serializer.save(
+            corporation=product.corporation,
+            product=product,
+            source='public_link'
+        )
+        
+        # Send confirmation email
+        from apps.tickets.tasks import send_ticket_confirmation_email
+        send_ticket_confirmation_email.delay(ticket.id)
+        
+        create_audit_log(
+            corporation=product.corporation,
+            action='Public ticket created',
+            action_type='create',
+            model_name='Ticket',
+            content_object=ticket,
+            request=request,
+            metadata={'ip_address': get_client_ip(request)}
+        )
+        
+        return Response(TicketSerializer(ticket).data, status=status.HTTP_201_CREATED)
+    
+    return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
