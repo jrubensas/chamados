@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { View, StyleSheet, ScrollView, Platform } from 'react-native';
+import React, { useState, useEffect, useRef } from 'react';
+import { View, StyleSheet, ScrollView, Platform, TouchableWithoutFeedback, FlatList } from 'react-native';
 import { 
   TextInput, Button, Text, Chip, Menu, Divider, 
   useTheme as usePaperTheme 
@@ -47,13 +47,19 @@ export default function CreateTicketScreen() {
   const [tags, setTags] = useState<any[]>([]);
   
   // Menu visibility
-  const [categoryMenuVisible, setCategoryMenuVisible] = useState(false);
-  const [productMenuVisible, setProductMenuVisible] = useState(false);
   const [queueMenuVisible, setQueueMenuVisible] = useState(false);
+  
+  // Dropdown states for category and product
+  const [categoryDropdownVisible, setCategoryDropdownVisible] = useState(false);
+  const [productDropdownVisible, setProductDropdownVisible] = useState(false);
   
   // Search states for category and product filtering
   const [categorySearch, setCategorySearch] = useState('');
   const [productSearch, setProductSearch] = useState('');
+  
+  // Refs for measuring dropdown position
+  const categoryInputRef = useRef<View>(null);
+  const productInputRef = useRef<View>(null);
 
   useEffect(() => {
     loadInitialData();
@@ -359,125 +365,176 @@ export default function CreateTicketScreen() {
         {t('tickets.productSelection')}
       </Text>
 
-      {/* Category Search Input */}
-      <TextInput
-        label={t('tickets.selectCategory')}
-        value={categorySearch}
-        onChangeText={setCategorySearch}
-        mode="outlined"
-        style={styles.input}
-        right={
-          categorySearch ? (
-            <TextInput.Icon
-              icon="close"
-              onPress={() => {
-                setCategorySearch('');
-              }}
-            />
-          ) : undefined
-        }
-        theme={{ colors: { primary: colors.primary } }}
-      />
-
-      {/* Category Menu */}
-      <Menu
-        visible={categoryMenuVisible}
-        onDismiss={() => setCategoryMenuVisible(false)}
-        anchor={
-          <Button
-            mode="outlined"
-            onPress={() => setCategoryMenuVisible(true)}
-            style={styles.dropdown}
-            contentStyle={styles.dropdownContent}
-          >
-            {selectedCategory ? selectedCategory.name : t('tickets.selectCategory')}
-          </Button>
-        }
-      >
-        <Menu.Item
-          onPress={() => {
-            setFormData({ ...formData, category_id: null, product_id: null, description: '' });
-            setCategoryMenuVisible(false);
-            setCategorySearch('');
-            setProductSearch('');
-          }}
-          title={t('common.none')}
+      {/* Category Dropdown */}
+      <View ref={categoryInputRef} style={styles.dropdownContainer}>
+        <TextInput
+          label={t('tickets.selectCategory')}
+          value={selectedCategory ? selectedCategory.name : ''}
+          mode="outlined"
+          style={styles.input}
+          editable={false}
+          right={
+            selectedCategory ? (
+              <TextInput.Icon
+                icon="close"
+                onPress={() => {
+                  setFormData({ ...formData, category_id: null, product_id: null, description: '' });
+                  setCategorySearch('');
+                  setProductSearch('');
+                }}
+              />
+            ) : (
+              <TextInput.Icon
+                icon="chevron-down"
+                onPress={() => setCategoryDropdownVisible(!categoryDropdownVisible)}
+              />
+            )
+          }
+          onPressIn={() => setCategoryDropdownVisible(!categoryDropdownVisible)}
+          theme={{ colors: { primary: colors.primary } }}
         />
-        {filteredCategories.map((category) => (
-          <Menu.Item
-            key={category.id}
-            onPress={() => {
-              setFormData({ ...formData, category_id: category.id, product_id: null, description: '' });
-              setCategoryMenuVisible(false);
-              setCategorySearch('');
-              setProductSearch('');
-            }}
-            title={category.name}
-          />
-        ))}
-      </Menu>
+        
+        {categoryDropdownVisible && (
+          <View style={[styles.dropdownMenu, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+            <View style={styles.dropdownSearchContainer}>
+              <TextInput
+                placeholder={t('common.search')}
+                value={categorySearch}
+                onChangeText={setCategorySearch}
+                mode="flat"
+                style={styles.dropdownSearch}
+                right={
+                  categorySearch ? (
+                    <TextInput.Icon
+                      icon="close"
+                      onPress={() => setCategorySearch('')}
+                    />
+                  ) : undefined
+                }
+                theme={{ colors: { primary: colors.primary } }}
+                autoFocus
+              />
+            </View>
+            <ScrollView style={styles.dropdownList} nestedScrollEnabled>
+              <Button
+                mode="text"
+                onPress={() => {
+                  setFormData({ ...formData, category_id: null, product_id: null, description: '' });
+                  setCategoryDropdownVisible(false);
+                  setCategorySearch('');
+                  setProductSearch('');
+                }}
+                style={styles.dropdownItem}
+                textColor={colors.text}
+              >
+                {t('common.none')}
+              </Button>
+              {filteredCategories.map((category) => (
+                <Button
+                  key={category.id}
+                  mode="text"
+                  onPress={() => {
+                    setFormData({ ...formData, category_id: category.id, product_id: null, description: '' });
+                    setCategoryDropdownVisible(false);
+                    setCategorySearch('');
+                    setProductSearch('');
+                  }}
+                  style={styles.dropdownItem}
+                  textColor={colors.text}
+                >
+                  {category.name}
+                </Button>
+              ))}
+            </ScrollView>
+          </View>
+        )}
+      </View>
 
-      {/* Product Search Input */}
+      {/* Product Dropdown */}
       {formData.category_id && (
-        <>
+        <View ref={productInputRef} style={[styles.dropdownContainer, styles.secondDropdown]}>
           <TextInput
             label={t('tickets.selectProduct')}
-            value={productSearch}
-            onChangeText={setProductSearch}
+            value={selectedProduct ? selectedProduct.name : ''}
             mode="outlined"
-            style={[styles.input, styles.secondDropdown]}
+            style={styles.input}
+            editable={false}
             disabled={loadingProducts}
             right={
-              productSearch ? (
+              selectedProduct ? (
                 <TextInput.Icon
                   icon="close"
                   onPress={() => {
+                    setFormData({ ...formData, product_id: null, description: '' });
                     setProductSearch('');
                   }}
                 />
-              ) : undefined
+              ) : (
+                <TextInput.Icon
+                  icon="chevron-down"
+                  onPress={() => setProductDropdownVisible(!productDropdownVisible)}
+                />
+              )
             }
+            onPressIn={() => setProductDropdownVisible(!productDropdownVisible)}
             theme={{ colors: { primary: colors.primary } }}
           />
-
-          {/* Product Menu */}
-          <Menu
-            visible={productMenuVisible}
-            onDismiss={() => setProductMenuVisible(false)}
-            anchor={
-              <Button
-                mode="outlined"
-                onPress={() => setProductMenuVisible(true)}
-                style={[styles.dropdown, styles.secondDropdown]}
-                contentStyle={styles.dropdownContent}
-                disabled={loadingProducts}
-              >
-                {selectedProduct ? selectedProduct.name : t('tickets.selectProduct')}
-              </Button>
-            }
-          >
-            <Menu.Item
-              onPress={() => {
-                setFormData({ ...formData, product_id: null, description: '' });
-                setProductMenuVisible(false);
-                setProductSearch('');
-              }}
-              title={t('common.none')}
-            />
-            {filteredProducts.map((product) => (
-              <Menu.Item
-                key={product.id}
-                onPress={() => {
-                  setFormData({ ...formData, product_id: product.id });
-                  setProductMenuVisible(false);
-                  setProductSearch('');
-                }}
-                title={product.name}
-              />
-            ))}
-          </Menu>
-        </>
+          
+          {productDropdownVisible && (
+            <View style={[styles.dropdownMenu, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+              <View style={styles.dropdownSearchContainer}>
+                <TextInput
+                  placeholder={t('common.search')}
+                  value={productSearch}
+                  onChangeText={setProductSearch}
+                  mode="flat"
+                  style={styles.dropdownSearch}
+                  right={
+                    productSearch ? (
+                      <TextInput.Icon
+                        icon="close"
+                        onPress={() => setProductSearch('')}
+                      />
+                    ) : undefined
+                  }
+                  theme={{ colors: { primary: colors.primary } }}
+                  autoFocus
+                />
+              </View>
+              <ScrollView style={styles.dropdownList} nestedScrollEnabled>
+                <Button
+                  mode="text"
+                  onPress={() => {
+                    setFormData({ ...formData, product_id: null, description: '' });
+                    setProductDropdownVisible(false);
+                    setProductSearch('');
+                  }}
+                  style={styles.dropdownItem}
+                  textColor={colors.text}
+                >
+                  {t('common.none')}
+                </Button>
+                {filteredProducts.map((product) => (
+                  <Button
+                    key={product.id}
+                    mode="text"
+                    onPress={() => {
+                      setFormData({ ...formData, product_id: product.id });
+                      setProductDropdownVisible(false);
+                      setProductSearch('');
+                    }}
+                    style={styles.dropdownItem}
+                    textColor={colors.text}
+                  >
+                    {product.name}
+                  </Button>
+                ))}
+              </ScrollView>
+            </View>
+          )}
+        </View>
       )}
+
 
       <Divider style={styles.divider} />
 
@@ -665,6 +722,43 @@ const styles = StyleSheet.create({
   },
   dropdownContent: {
     justifyContent: 'flex-start',
+  },
+  dropdownContainer: {
+    position: 'relative',
+    marginBottom: 15,
+    zIndex: 10,
+  },
+  dropdownMenu: {
+    position: 'absolute',
+    top: '100%',
+    left: 0,
+    right: 0,
+    marginTop: 4,
+    maxHeight: 300,
+    borderWidth: 1,
+    borderRadius: 4,
+    elevation: 8,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 4.65,
+    zIndex: 1000,
+  },
+  dropdownSearchContainer: {
+    padding: 8,
+    borderBottomWidth: 1,
+    borderBottomColor: '#E5E7EB',
+  },
+  dropdownSearch: {
+    backgroundColor: 'transparent',
+  },
+  dropdownList: {
+    maxHeight: 250,
+  },
+  dropdownItem: {
+    justifyContent: 'flex-start',
+    paddingHorizontal: 16,
+    paddingVertical: 8,
   },
   button: {
     marginTop: 20,
