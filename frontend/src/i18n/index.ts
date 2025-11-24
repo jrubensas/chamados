@@ -37,6 +37,18 @@ i18n
     },
   });
 
+// Função helper para mudar idioma
+export const changeLanguage = (lng: string) => {
+  const supportedLangs = ['pt-BR', 'en-US', 'fr-FR'];
+  const lang = supportedLangs.includes(lng) ? lng : 'pt-BR';
+  return i18n.changeLanguage(lang);
+};
+
+// Função helper para obter idioma atual
+export const getCurrentLanguage = () => {
+  return i18n.language || 'pt-BR';
+};
+
 export default i18n;
 
 

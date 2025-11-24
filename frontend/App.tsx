@@ -1,16 +1,27 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { NavigationContainer } from '@react-navigation/native';
 import { createStackNavigator } from '@react-navigation/stack';
 import { Provider as PaperProvider } from 'react-native-paper';
 import { I18nextProvider } from 'react-i18next';
 import Toast from 'react-native-toast-message';
 import { StatusBar } from 'expo-status-bar';
-import i18n from './src/i18n';
+import i18n, { changeLanguage } from './src/i18n';
 import { AuthProvider } from './src/contexts/AuthContext';
 import { ThemeProvider, useTheme } from './src/contexts/ThemeContext';
 import AuthNavigator from './src/navigation/AuthNavigator';
 import MainNavigator from './src/navigation/MainNavigator';
 import { useAuth } from './src/hooks/useAuth';
+
+// Função helper para extrair parâmetros da URL
+const getUrlParams = () => {
+  if (typeof window === 'undefined') return { lang: null, theme: null };
+  const params = new URLSearchParams(window.location.search);
+  const hashParams = new URLSearchParams(window.location.hash.split('?')[1] || '');
+  return {
+    lang: params.get('lang') || hashParams.get('lang'),
+    theme: (params.get('theme') || hashParams.get('theme')) as 'light' | 'dark' | null,
+  };
+};
 
 // Suprimir avisos de depreciação do React Native Web (opcional)
 if (typeof __DEV__ !== 'undefined' && __DEV__) {
@@ -41,6 +52,14 @@ function AppContent() {
   const { isAuthenticated, loading } = useAuth();
   const { theme } = useTheme();
   const navigationRef = React.useRef<any>(null);
+  
+  // Aplicar parâmetros de idioma e tema da URL ao inicializar
+  useEffect(() => {
+    const params = getUrlParams();
+    if (params.lang) {
+      changeLanguage(params.lang);
+    }
+  }, []);
 
   // Handle URL-based routing for public login and public ticket creation
   useEffect(() => {

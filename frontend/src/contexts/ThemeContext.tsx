@@ -7,6 +7,7 @@ interface ThemeContextType {
   isDark: boolean;
   theme: AppTheme;
   toggleTheme: () => void;
+  setTheme: (dark: boolean) => Promise<void>;
   colors: typeof lightTheme.custom;
 }
 
@@ -14,17 +15,31 @@ const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 
 const THEME_STORAGE_KEY = '@app_theme_preference';
 
-export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+interface ThemeProviderProps {
+  children: React.ReactNode;
+  initialTheme?: 'light' | 'dark';
+}
+
+export const ThemeProvider: React.FC<ThemeProviderProps> = ({ children, initialTheme }) => {
   const systemColorScheme = useColorScheme();
   const [isDark, setIsDark] = useState<boolean>(() => {
-    // Inicializar com preferência salva ou sistema
+    // Se tema inicial foi fornecido via props, usar ele
+    if (initialTheme !== undefined) {
+      return initialTheme === 'dark';
+    }
+    // Caso contrário, inicializar com preferência salva ou sistema
     return systemColorScheme === 'dark';
   });
 
-  // Carregar preferência salva
+  // Carregar preferência salva (apenas se não houver tema inicial)
   useEffect(() => {
-    loadThemePreference();
-  }, []);
+    if (initialTheme === undefined) {
+      loadThemePreference();
+    } else {
+      // Se tema inicial foi fornecido, aplicar diretamente
+      setIsDark(initialTheme === 'dark');
+    }
+  }, [initialTheme]);
 
   const loadThemePreference = async () => {
     try {
@@ -37,21 +52,25 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     }
   };
 
-  const toggleTheme = async () => {
-    const newTheme = !isDark;
-    setIsDark(newTheme);
+  const setTheme = async (dark: boolean) => {
+    setIsDark(dark);
     try {
-      await AsyncStorage.setItem(THEME_STORAGE_KEY, newTheme ? 'dark' : 'light');
+      await AsyncStorage.setItem(THEME_STORAGE_KEY, dark ? 'dark' : 'light');
     } catch (error) {
       console.error('Error saving theme preference:', error);
     }
+  };
+
+  const toggleTheme = async () => {
+    const newTheme = !isDark;
+    await setTheme(newTheme);
   };
 
   const theme = isDark ? darkTheme : lightTheme;
   const colors = theme.custom;
 
   return (
-    <ThemeContext.Provider value={{ isDark, theme, toggleTheme, colors }}>
+    <ThemeContext.Provider value={{ isDark, theme, toggleTheme, setTheme, colors }}>
       {children}
     </ThemeContext.Provider>
   );

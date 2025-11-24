@@ -1,8 +1,9 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { View, StyleSheet, ScrollView, ActivityIndicator, Modal } from 'react-native';
-import { TextInput, Button, Text, Card, IconButton, Divider } from 'react-native-paper';
+import { TextInput, Button, Text, Card, IconButton, Divider, Menu, Chip } from 'react-native-paper';
 import { useTranslation } from 'react-i18next';
 import { useTheme } from '../../contexts/ThemeContext';
+import { changeLanguage, getCurrentLanguage } from '../../i18n';
 import axios from 'axios';
 import Toast from 'react-native-toast-message';
 import RichTextEditor from '../../components/RichTextEditor';
@@ -11,9 +12,20 @@ import HtmlRenderer from '../../components/HtmlRenderer';
 // API Base URL sem autenticação
 const API_BASE_URL = 'http://172.22.229.33:8000/api/v1';
 
+// Função helper para extrair parâmetros da URL
+const getUrlParams = () => {
+  if (typeof window === 'undefined') return {};
+  const params = new URLSearchParams(window.location.search);
+  const hashParams = new URLSearchParams(window.location.hash.split('?')[1] || '');
+  return {
+    lang: params.get('lang') || hashParams.get('lang'),
+    theme: params.get('theme') || hashParams.get('theme'),
+  };
+};
+
 export default function PublicCreateTicketScreen({ route }: any) {
-  const { t } = useTranslation();
-  const { colors } = useTheme();
+  const { t, i18n } = useTranslation();
+  const { colors, isDark, setTheme, toggleTheme } = useTheme();
   
   // Extrair corporationCode de diferentes formas (route.params, URL, etc)
   let corporationCode = route?.params?.corporationCode;
@@ -24,6 +36,52 @@ export default function PublicCreateTicketScreen({ route }: any) {
     const hashMatch = window.location.hash.match(/\/create-ticket\/(\d+)/);
     corporationCode = pathMatch?.[1] || hashMatch?.[1];
   }
+  
+  // Extrair parâmetros de idioma e tema da URL
+  const urlParams = getUrlParams();
+  const [selectedLanguage, setSelectedLanguage] = useState<string>(() => {
+    return urlParams.lang || getCurrentLanguage();
+  });
+  const [languageMenuVisible, setLanguageMenuVisible] = useState(false);
+  
+  // Aplicar idioma e tema da URL ao carregar
+  useEffect(() => {
+    if (urlParams.lang) {
+      changeLanguage(urlParams.lang);
+      setSelectedLanguage(urlParams.lang);
+    }
+    if (urlParams.theme) {
+      setTheme(urlParams.theme === 'dark');
+    }
+  }, []);
+
+  // Atualizar URL quando idioma ou tema mudarem
+  const updateUrlParams = (lang?: string, theme?: string) => {
+    if (typeof window === 'undefined') return;
+    const params = new URLSearchParams(window.location.search);
+    if (lang) params.set('lang', lang);
+    if (theme) params.set('theme', theme);
+    const newUrl = `${window.location.pathname}?${params.toString()}${window.location.hash}`;
+    window.history.replaceState({}, '', newUrl);
+  };
+
+  const handleLanguageChange = (lang: string) => {
+    changeLanguage(lang);
+    setSelectedLanguage(lang);
+    setLanguageMenuVisible(false);
+    updateUrlParams(lang, undefined);
+  };
+
+  const handleThemeChange = (dark: boolean) => {
+    setTheme(dark);
+    updateUrlParams(undefined, dark ? 'dark' : 'light');
+  };
+
+  const languages = [
+    { code: 'pt-BR', label: 'Português' },
+    { code: 'en-US', label: 'English' },
+    { code: 'fr-FR', label: 'Français' },
+  ];
   
   // Form data
   const [formData, setFormData] = useState({
@@ -355,12 +413,55 @@ export default function PublicCreateTicketScreen({ route }: any) {
     >
       <Card style={[styles.headerCard, { backgroundColor: colors.surface }]}>
         <Card.Content>
-          <Text variant="headlineSmall" style={{ color: colors.text, marginBottom: 8 }}>
-            {corporation?.name || 'Corporação'}
-          </Text>
-          <Text variant="bodyMedium" style={{ color: colors.textSecondary }}>
-            {t('tickets.createPublicTicket', 'Criar Novo Ticket')}
-          </Text>
+          <View style={styles.headerRow}>
+            <View style={styles.headerContent}>
+              <Text variant="headlineSmall" style={{ color: colors.text, marginBottom: 8 }}>
+                {corporation?.name || 'Corporação'}
+              </Text>
+              <Text variant="bodyMedium" style={{ color: colors.textSecondary }}>
+                {t('tickets.createPublicTicket', 'Criar Novo Ticket')}
+              </Text>
+            </View>
+            <View style={styles.settingsContainer}>
+              {/* Idioma */}
+              <Menu
+                visible={languageMenuVisible}
+                onDismiss={() => setLanguageMenuVisible(false)}
+                anchor={
+                  <Button
+                    mode="outlined"
+                    onPress={() => setLanguageMenuVisible(true)}
+                    icon="translate"
+                    compact
+                    style={styles.settingsButton}
+                    labelStyle={{ fontSize: 12 }}
+                  >
+                    {languages.find(l => l.code === selectedLanguage)?.label || 'PT'}
+                  </Button>
+                }
+              >
+                {languages.map((lang) => (
+                  <Menu.Item
+                    key={lang.code}
+                    onPress={() => handleLanguageChange(lang.code)}
+                    title={lang.label}
+                    titleStyle={{
+                      color: selectedLanguage === lang.code ? colors.primary : colors.text,
+                    }}
+                  />
+                ))}
+              </Menu>
+              
+              {/* Tema */}
+              <IconButton
+                icon={isDark ? 'weather-night' : 'weather-sunny'}
+                size={24}
+                iconColor={colors.primary}
+                onPress={() => handleThemeChange(!isDark)}
+                style={styles.themeButton}
+              />
+            </View>
+          </View>
         </Card.Content>
       </Card>
 
@@ -874,5 +975,24 @@ const styles = StyleSheet.create({
   },
   modalButton: {
     minWidth: 100,
+  },
+  headerRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+  },
+  headerContent: {
+    flex: 1,
+  },
+  settingsContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  settingsButton: {
+    minWidth: 80,
+  },
+  themeButton: {
+    margin: 0,
   },
 });
