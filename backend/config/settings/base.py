@@ -251,7 +251,7 @@ CHANNEL_LAYERS = {
     'default': {
         'BACKEND': 'channels_redis.core.RedisChannelLayer',
         'CONFIG': {
-            "hosts": [(env('REDIS_HOST', default='localhost'), env.int('REDIS_PORT', default=6379))],
+            "hosts": [(env('REDIS_HOST', default='172.22.229.33'), env.int('REDIS_PORT', default=6379))],
             "channel_capacity": {
                 "http.request": 200,
                 "http.response!*": 10,
