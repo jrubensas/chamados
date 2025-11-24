@@ -6,6 +6,7 @@ import { useFocusEffect } from '@react-navigation/native';
 import { useTheme } from '../../contexts/ThemeContext';
 import api from '../../services/api';
 import { useCallback } from 'react';
+import { ticketWebSocket } from '../../services/websocket';
 
 export default function TicketsScreen({ navigation }: any) {
   const { t } = useTranslation();
@@ -27,22 +28,55 @@ export default function TicketsScreen({ navigation }: any) {
   }, []);
 
   useEffect(() => {
+    // Carregar tickets inicialmente
     loadTickets();
-  }, [loadTickets]);
+    
+    // Conectar ao WebSocket para receber atualizações em tempo real
+    ticketWebSocket.connect();
+    
+    // Listener para atualizações de tickets
+    const unsubscribeUpdate = ticketWebSocket.on('ticket_update', (data) => {
+      setTickets((prevTickets: any[]) => {
+        const index = prevTickets.findIndex((t: any) => t.id === data.id);
+        if (index !== -1) {
+          // Atualizar ticket existente
+          const updated = [...prevTickets];
+          updated[index] = data;
+          return updated;
+        }
+        return prevTickets;
+      });
+    });
+    
+    // Listener para novos tickets
+    const unsubscribeCreate = ticketWebSocket.on('ticket_created', (data) => {
+      setTickets((prevTickets: any[]) => {
+        // Verificar se o ticket já existe (evitar duplicatas)
+        const exists = prevTickets.some((t: any) => t.id === data.id);
+        if (!exists) {
+          // Adicionar novo ticket no início da lista
+          return [data, ...prevTickets];
+        }
+        return prevTickets;
+      });
+    });
+    
+    return () => {
+      unsubscribeUpdate();
+      unsubscribeCreate();
+      ticketWebSocket.disconnect();
+    };
+  }, []); // Executar apenas uma vez na montagem
 
-  // Recarregar quando a tela receber foco (mas apenas se necessário e com debounce)
+  // Recarregar quando a tela receber foco (apenas uma vez)
   useFocusEffect(
     useCallback(() => {
-      // Recarregar apenas se não estiver carregando
-      // Usar setTimeout para não bloquear a navegação
-      if (!loading) {
-        const timeoutId = setTimeout(() => {
-          loadTickets();
-        }, 100); // Pequeno delay para não bloquear navegação
-        
-        return () => clearTimeout(timeoutId);
+      loadTickets();
+      // Reconectar WebSocket se necessário
+      if (!ticketWebSocket.isConnected()) {
+        ticketWebSocket.connect();
       }
-    }, [loadTickets, loading])
+    }, [loadTickets])
   );
 
 

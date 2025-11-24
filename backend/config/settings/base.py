@@ -45,6 +45,7 @@ INSTALLED_APPS = [
     'modeltranslation',
     'drf_yasg',
     'storages',
+    'channels',
     
     # Local apps
     'apps.accounts',
@@ -243,6 +244,22 @@ CELERY_ACCEPT_CONTENT = ['json']
 CELERY_TASK_SERIALIZER = 'json'
 CELERY_RESULT_SERIALIZER = 'json'
 CELERY_TIMEZONE = TIME_ZONE
+
+# Channels Configuration (WebSockets)
+ASGI_APPLICATION = 'config.asgi.application'
+CHANNEL_LAYERS = {
+    'default': {
+        'BACKEND': 'channels_redis.core.RedisChannelLayer',
+        'CONFIG': {
+            "hosts": [(env('REDIS_HOST', default='localhost'), env.int('REDIS_PORT', default=6379))],
+            "channel_capacity": {
+                "http.request": 200,
+                "http.response!*": 10,
+                "websocket.send!*": 20,
+            },
+        },
+    },
+}
 
 # reCAPTCHA Settings
 RECAPTCHA_PUBLIC_KEY = env('RECAPTCHA_PUBLIC_KEY', default='')

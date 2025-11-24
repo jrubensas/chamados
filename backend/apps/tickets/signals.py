@@ -4,6 +4,8 @@ Signals for tickets app
 from django.db.models.signals import post_save, pre_save
 from django.dispatch import receiver
 from django.utils import timezone
+from channels.layers import get_channel_layer
+from asgiref.sync import async_to_sync
 from .models import Ticket, TicketHistory
 from apps.audit.utils import create_audit_log
 
@@ -53,7 +55,7 @@ def track_ticket_changes(sender, instance, **kwargs):
 @receiver(post_save, sender=Ticket)
 def log_ticket_creation(sender, instance, created, **kwargs):
     """
-    Log ticket creation and updates
+    Log ticket creation and updates, and send WebSocket notifications
     """
     if created:
         try:
@@ -84,9 +86,42 @@ def log_ticket_creation(sender, instance, created, **kwargs):
                 send_ticket_confirmation_email_sync(instance.id)
             except Exception as sync_error:
                 logger.warning(f"Error sending ticket confirmation email synchronously: {sync_error}")
+        
+        # Send WebSocket notification for new ticket
+        send_ticket_notification(instance, 'ticket_created')
+    else:
+        # Send WebSocket notification for ticket update
+        send_ticket_notification(instance, 'ticket_update')
     
     # Update resolved_at when status changes to resolved
     if instance.status == 'resolved' and not instance.resolved_at:
         instance.resolved_at = timezone.now()
         instance.save(update_fields=['resolved_at'])
+
+
+def send_ticket_notification(ticket, notification_type):
+    """
+    Send WebSocket notification to corporation group
+    """
+    try:
+        channel_layer = get_channel_layer()
+        if channel_layer:
+            corporation_code = str(ticket.corporation.code)
+            group_name = f'tickets_{corporation_code}'
+            
+            # Serialize ticket data
+            from .serializers import TicketSerializer
+            serializer = TicketSerializer(ticket)
+            
+            async_to_sync(channel_layer.group_send)(
+                group_name,
+                {
+                    'type': notification_type,
+                    'data': serializer.data
+                }
+            )
+    except Exception as e:
+        import logging
+        logger = logging.getLogger(__name__)
+        logger.warning(f"Error sending WebSocket notification: {e}")
 
