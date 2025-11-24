@@ -16,7 +16,6 @@ export default function EditProfileScreen({ navigation }: any) {
 
   const [formData, setFormData] = useState({
     email: '',
-    username: '',
     first_name: '',
     last_name: '',
     current_password: '',
@@ -32,7 +31,6 @@ export default function EditProfileScreen({ navigation }: any) {
     if (user) {
       setFormData({
         email: user.email || '',
-        username: user.username || '',
         first_name: user.first_name || '',
         last_name: user.last_name || '',
         current_password: '',
@@ -48,10 +46,6 @@ export default function EditProfileScreen({ navigation }: any) {
     
     if (!formData.email.trim()) {
       setErrors({ email: t('auth.fieldRequired') });
-      return;
-    }
-    if (!formData.username.trim()) {
-      setErrors({ username: t('auth.fieldRequired') });
       return;
     }
     if (!formData.first_name.trim()) {
@@ -92,7 +86,6 @@ export default function EditProfileScreen({ navigation }: any) {
     try {
       const payload: any = {
         email: formData.email,
-        username: formData.username,
         first_name: formData.first_name,
         last_name: formData.last_name,
       };
@@ -161,20 +154,6 @@ export default function EditProfileScreen({ navigation }: any) {
           theme={{ colors: { primary: colors.primary, onSurfaceVariant: colors.onSurfaceVariant } }}
         />
         {errors.email && <Text style={styles.errorText}>{Array.isArray(errors.email) ? errors.email[0] : errors.email}</Text>}
-
-        <TextInput
-          label={t('auth.username')}
-          value={formData.username}
-          onChangeText={(text) => {
-            setFormData({ ...formData, username: text });
-            setErrors({ ...errors, username: undefined });
-          }}
-          mode="outlined"
-          style={styles.input}
-          error={!!errors.username}
-          theme={{ colors: { primary: colors.primary, onSurfaceVariant: colors.onSurfaceVariant } }}
-        />
-        {errors.username && <Text style={styles.errorText}>{Array.isArray(errors.username) ? errors.username[0] : errors.username}</Text>}
 
         <TextInput
           label={t('auth.firstName')}
