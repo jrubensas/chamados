@@ -103,12 +103,12 @@
     "ticketUpdated": "Ticket updated successfully",
     "confirmUpdateTicket": "Do you want to save the ticket changes?",
     "selectQueue": "Select Queue",
-    "createPublic": "Open Ticket",
-    "ticketCreatedPublic": "Ticket created successfully! You will receive a confirmation email.",
-    "invalidLink": "Invalid link",
-    "errorLoadingProduct": "Error loading product",
-    "productNotFound": "Product not found",
-    "titlePlaceholder": "Enter ticket title",
+    "createPublicTicket": "Create New Ticket",
+    "customerName": "Full Name",
+    "corporationCodeRequired": "Corporation code is required",
+    "corporationNotFound": "Corporation not found",
+    "ticketCreatedSuccess": "Ticket created successfully! Number: {ticketNumber}",
+    "confirmCreatePublicTicket": "Do you want to create this ticket?",
     "descriptionPlaceholder": "Describe your problem or request..."
   },
   "knowledge": {

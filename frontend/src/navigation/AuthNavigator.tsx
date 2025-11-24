@@ -13,9 +13,9 @@ export default function AuthNavigator() {
     <Stack.Navigator screenOptions={{ headerShown: false }}>
       <Stack.Screen name="Login" component={LoginScreen} />
       <Stack.Screen name="PublicLogin" component={PublicLoginScreen} />
-      <Stack.Screen name="PublicCreateTicket" component={PublicCreateTicketScreen} />
       <Stack.Screen name="Register" component={RegisterScreen} />
       <Stack.Screen name="ForgotPassword" component={ForgotPasswordScreen} />
+      <Stack.Screen name="PublicCreateTicket" component={PublicCreateTicketScreen} />
     </Stack.Navigator>
   );
 }

@@ -103,12 +103,12 @@
     "ticketUpdated": "Ticket atualizado com sucesso",
     "confirmUpdateTicket": "Deseja salvar as alterações do ticket?",
     "selectQueue": "Selecionar Fila",
-    "createPublic": "Abrir Chamado",
-    "ticketCreatedPublic": "Ticket criado com sucesso! Você receberá um email de confirmação.",
-    "invalidLink": "Link inválido",
-    "errorLoadingProduct": "Erro ao carregar produto",
-    "productNotFound": "Produto não encontrado",
-    "titlePlaceholder": "Digite o título do chamado",
+    "createPublicTicket": "Criar Novo Ticket",
+    "customerName": "Nome Completo",
+    "corporationCodeRequired": "Código da corporação é obrigatório",
+    "corporationNotFound": "Corporação não encontrada",
+    "ticketCreatedSuccess": "Ticket criado com sucesso! Número: {ticketNumber}",
+    "confirmCreatePublicTicket": "Deseja criar este ticket?",
     "descriptionPlaceholder": "Descreva seu problema ou solicitação..."
   },
   "knowledge": {

@@ -677,23 +677,8 @@ class ProductViewSet(viewsets.ModelViewSet):
         )
 
 
-@api_view(['GET'])
+@api_view(['POST'])
 @permission_classes([permissions.AllowAny])
-def get_product_by_public_link(request, public_link):
-    """
-    Get product information by public_link (no authentication required)
-    """
-    try:
-        product = Product.objects.get(public_link=public_link, is_active=True)
-        serializer = ProductSerializer(product)
-        return Response(serializer.data)
-    except Product.DoesNotExist:
-        return Response(
-            {'error': 'Link inválido ou produto inativo.'},
-            status=status.HTTP_404_NOT_FOUND
-        )
-
-
 def create_ticket_public(request, public_link):
     """
     Create ticket from public link (no authentication required)
@@ -759,4 +744,197 @@ def create_ticket_public(request, public_link):
         return Response(TicketSerializer(ticket).data, status=status.HTTP_201_CREATED)
     
     return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+
+@swagger_auto_schema(
+    method='post',
+    operation_summary='Criar ticket público por código da corporação',
+    operation_description='Cria um ticket público sem autenticação usando apenas o código da corporação.',
+    request_body=openapi.Schema(
+        type=openapi.TYPE_OBJECT,
+        required=['customer_name', 'customer_email', 'title', 'description'],
+        properties={
+            'customer_name': openapi.Schema(type=openapi.TYPE_STRING, description='Nome do cliente'),
+            'customer_email': openapi.Schema(type=openapi.TYPE_STRING, description='Email do cliente'),
+            'customer_phone': openapi.Schema(type=openapi.TYPE_STRING, description='Telefone do cliente (opcional)'),
+            'title': openapi.Schema(type=openapi.TYPE_STRING, description='Título do ticket'),
+            'description': openapi.Schema(type=openapi.TYPE_STRING, description='Descrição do ticket'),
+        }
+    ),
+    responses={
+        201: TicketSerializer,
+        400: openapi.Response(description='Dados inválidos'),
+        404: openapi.Response(description='Corporação não encontrada'),
+    },
+    tags=['Tickets Públicos']
+)
+@api_view(['POST'])
+@permission_classes([permissions.AllowAny])
+def create_ticket_public_by_code(request, corporation_code):
+    """
+    Create ticket from corporation code (no authentication required)
+    Uses default queue "Geral" and medium priority
+    """
+    try:
+        from apps.corporations.models import Corporation
+        corporation = Corporation.objects.get(code=corporation_code, is_active=True)
+    except Corporation.DoesNotExist:
+        return Response(
+            {'error': 'Corporação não encontrada ou inativa.'},
+            status=status.HTTP_404_NOT_FOUND
+        )
+    
+    # Validate required fields
+    customer_name = request.data.get('customer_name')
+    customer_email = request.data.get('customer_email')
+    title = request.data.get('title')
+    description = request.data.get('description')
+    
+    if not all([customer_name, customer_email, title, description]):
+        return Response(
+            {'error': 'Campos obrigatórios: customer_name, customer_email, title, description.'},
+            status=status.HTTP_400_BAD_REQUEST
+        )
+    
+    # Get or create default queue "Geral"
+    default_queue, created = TicketQueue.objects.get_or_create(
+        corporation=corporation,
+        name='Geral',
+        defaults={
+            'description': 'Fila padrão para tickets públicos',
+            'is_active': True,
+            'priority': 0,
+        }
+    )
+    
+    # Create ticket
+    ticket = Ticket.objects.create(
+        corporation=corporation,
+        title=title,
+        description=description,
+        customer_name=customer_name,
+        customer_email=customer_email,
+        customer_phone=request.data.get('customer_phone', ''),
+        priority='medium',  # Fixed medium priority
+        source='public_link',
+        status=TicketStatus.OPEN
+    )
+    
+    # Assign to default queue
+    TicketQueueRelation.objects.get_or_create(
+        ticket=ticket,
+        queue=default_queue
+    )
+    
+    # Send confirmation email
+    try:
+        from apps.tickets.tasks import send_ticket_confirmation_email
+        send_ticket_confirmation_email.delay(ticket.id)
+    except Exception as e:
+        import logging
+        logger = logging.getLogger(__name__)
+        logger.warning(f"Error sending confirmation email: {e}")
+    
+    # Create audit log
+    try:
+        create_audit_log(
+            corporation=corporation,
+            action='Public ticket created (by corporation code)',
+            action_type='create',
+            model_name='Ticket',
+            content_object=ticket,
+            request=request,
+            metadata={
+                'ip_address': get_client_ip(request),
+                'source': 'public_by_code'
+            }
+        )
+    except Exception as e:
+        import logging
+        logger = logging.getLogger(__name__)
+        logger.warning(f"Error creating audit log: {e}")
+    
+    return Response(TicketSerializer(ticket).data, status=status.HTTP_201_CREATED)
+
+
+@swagger_auto_schema(
+    method='post',
+    operation_summary='Upload de arquivo público',
+    operation_description='Upload de arquivo para tickets públicos (sem autenticação).',
+    manual_parameters=[
+        openapi.Parameter(
+            'X-Corporation-Code',
+            openapi.IN_HEADER,
+            description='Código da corporação',
+            type=openapi.TYPE_INTEGER,
+            required=True
+        ),
+    ],
+    responses={
+        200: openapi.Response(
+            description='Arquivo enviado com sucesso',
+            schema=openapi.Schema(
+                type=openapi.TYPE_OBJECT,
+                properties={
+                    'url': openapi.Schema(type=openapi.TYPE_STRING, description='URL do arquivo'),
+                }
+            )
+        ),
+        400: openapi.Response(description='Erro no upload'),
+    },
+    tags=['Tickets Públicos']
+)
+@api_view(['POST'])
+@permission_classes([permissions.AllowAny])
+def upload_file_public(request):
+    """
+    Upload file for public ticket creation (no authentication required)
+    """
+    corporation_code = request.headers.get('X-Corporation-Code')
+    if not corporation_code:
+        return Response(
+            {'error': 'X-Corporation-Code header é obrigatório.'},
+            status=status.HTTP_400_BAD_REQUEST
+        )
+    
+    try:
+        from apps.corporations.models import Corporation
+        corporation = Corporation.objects.get(code=corporation_code, is_active=True)
+    except Corporation.DoesNotExist:
+        return Response(
+            {'error': 'Corporação não encontrada ou inativa.'},
+            status=status.HTTP_404_NOT_FOUND
+        )
+    
+    if 'file' not in request.FILES:
+        return Response(
+            {'error': 'Nenhum arquivo enviado.'},
+            status=status.HTTP_400_BAD_REQUEST
+        )
+    
+    file = request.FILES['file']
+    from apps.common.storage_backends import get_minio_client
+    import uuid
+    import os
+    
+    file_ext = os.path.splitext(file.name)[1]
+    object_name = f"corporations/{corporation.code}/public-uploads/{uuid.uuid4()}{file_ext}"
+    
+    try:
+        minio_client = get_minio_client()
+        content_type = file.content_type or 'application/octet-stream'
+        file_url = minio_client.upload_file(file, object_name, content_type)
+        
+        return Response({
+            'url': file_url,
+            'filename': file.name
+        }, status=status.HTTP_200_OK)
+    except Exception as e:
+        import logging
+        logger = logging.getLogger(__name__)
+        logger.error(f"Error uploading file: {e}")
+        return Response(
+            {'error': f'Erro ao fazer upload do arquivo: {str(e)}'},
+            status=status.HTTP_500_INTERNAL_SERVER_ERROR
+        )
 
