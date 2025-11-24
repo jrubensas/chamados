@@ -53,19 +53,11 @@ export default function ProductsScreen({ navigation }: any) {
             <Text variant="titleMedium" style={{ color: colors.text }}>
               {item.name}
             </Text>
-            {item.description && (
-              <Text variant="bodySmall" style={{ color: colors.textSecondary }}>
-                {item.description}
-              </Text>
-            )}
             {item.category_name && (
               <Text variant="bodySmall" style={{ color: colors.textSecondary }}>
                 {t('admin.productCategory')}: {item.category_name}
               </Text>
             )}
-            <Text variant="bodySmall" style={{ color: colors.primary }}>
-              {t('admin.publicLink')}: /{item.public_link}
-            </Text>
           </View>
           <Chip
             icon={item.is_active ? 'check-circle' : 'close-circle'}
