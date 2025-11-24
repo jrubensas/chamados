@@ -122,9 +122,15 @@ class TicketConsumer(AsyncWebsocketConsumer):
     
     @database_sync_to_async
     def get_corporation(self, user):
-        """Obter corporação do usuário"""
+        """Obter corporação ativa do usuário"""
         try:
-            return user.corporation
-        except:
+            from apps.accounts.models import UserCorporation
+            user_corp = UserCorporation.objects.filter(
+                user=user,
+                is_active=True
+            ).select_related('corporation').first()
+            return user_corp.corporation if user_corp else None
+        except Exception as e:
+            print(f"Error getting corporation: {e}")
             return None
 
