@@ -47,9 +47,13 @@ export default function CreateTicketScreen() {
   const [tags, setTags] = useState<any[]>([]);
   
   // Menu visibility
-  const [categoryMenuVisible, setCategoryMenuVisible] = useState(false);
-  const [productMenuVisible, setProductMenuVisible] = useState(false);
   const [queueMenuVisible, setQueueMenuVisible] = useState(false);
+  
+  // Search states for category and product
+  const [categorySearch, setCategorySearch] = useState('');
+  const [productSearch, setProductSearch] = useState('');
+  const [showCategorySuggestions, setShowCategorySuggestions] = useState(false);
+  const [showProductSuggestions, setShowProductSuggestions] = useState(false);
 
   useEffect(() => {
     loadInitialData();
@@ -61,8 +65,26 @@ export default function CreateTicketScreen() {
     } else {
       setProducts([]);
       setFormData(prev => ({ ...prev, product_id: null, description: '' }));
+      setProductSearch('');
     }
   }, [formData.category_id]);
+
+  // Update search text when selection changes
+  useEffect(() => {
+    if (selectedCategory) {
+      setCategorySearch(selectedCategory.name);
+    } else {
+      setCategorySearch('');
+    }
+  }, [selectedCategory]);
+
+  useEffect(() => {
+    if (selectedProduct) {
+      setProductSearch(selectedProduct.name);
+    } else if (!formData.category_id) {
+      setProductSearch('');
+    }
+  }, [selectedProduct, formData.category_id]);
 
   useEffect(() => {
     if (formData.product_id) {
@@ -76,6 +98,16 @@ export default function CreateTicketScreen() {
       }
     }
   }, [formData.product_id, products]);
+
+  // Filter categories based on search
+  const filteredCategories = categories.filter((category) =>
+    category.name.toLowerCase().includes(categorySearch.toLowerCase())
+  );
+
+  // Filter products based on search
+  const filteredProducts = products.filter((product) =>
+    product.name.toLowerCase().includes(productSearch.toLowerCase())
+  );
 
   const loadInitialData = async () => {
     try {
@@ -213,6 +245,15 @@ export default function CreateTicketScreen() {
       return;
     }
 
+    if (!formData.title || formData.title.trim() === '') {
+      Toast.show({
+        type: 'error',
+        text1: t('common.error'),
+        text2: t('tickets.titleRequired', 'O título é obrigatório'),
+      });
+      return;
+    }
+
     if (!formData.description) {
       Toast.show({
         type: 'error',
@@ -331,73 +372,140 @@ export default function CreateTicketScreen() {
         {t('tickets.productSelection')}
       </Text>
 
-      <Menu
-        visible={categoryMenuVisible}
-        onDismiss={() => setCategoryMenuVisible(false)}
-        anchor={
-          <Button
-            mode="outlined"
-            onPress={() => setCategoryMenuVisible(true)}
-            style={styles.dropdown}
-            contentStyle={styles.dropdownContent}
-          >
-            {selectedCategory ? selectedCategory.name : t('tickets.selectCategory')}
-          </Button>
-        }
-      >
-        <Menu.Item
-          onPress={() => {
-            setFormData({ ...formData, category_id: null, product_id: null, description: '' });
-            setCategoryMenuVisible(false);
+      {/* Category Search */}
+      <View style={styles.searchContainer}>
+        <TextInput
+          label={t('tickets.selectCategory')}
+          value={categorySearch}
+          onChangeText={(text) => {
+            setCategorySearch(text);
+            setShowCategorySuggestions(true);
+            if (selectedCategory) {
+              setFormData({ ...formData, category_id: null, product_id: null, description: '' });
+              setProductSearch('');
+            }
           }}
-          title={t('common.none')}
-        />
-        {categories.map((category) => (
-          <Menu.Item
-            key={category.id}
-            onPress={() => {
-              setFormData({ ...formData, category_id: category.id, product_id: null, description: '' });
-              setCategoryMenuVisible(false);
-            }}
-            title={category.name}
-          />
-        ))}
-      </Menu>
-
-      {formData.category_id && (
-        <Menu
-          visible={productMenuVisible}
-          onDismiss={() => setProductMenuVisible(false)}
-          anchor={
-            <Button
-              mode="outlined"
-              onPress={() => setProductMenuVisible(true)}
-              style={[styles.dropdown, styles.secondDropdown]}
-              contentStyle={styles.dropdownContent}
-              disabled={loadingProducts}
-            >
-              {selectedProduct ? selectedProduct.name : t('tickets.selectProduct')}
-            </Button>
+          onFocus={() => {
+            if (selectedCategory) {
+              setCategorySearch(selectedCategory.name);
+            }
+            setShowCategorySuggestions(true);
+          }}
+          onBlur={() => {
+            // Delay to allow click on suggestion
+            setTimeout(() => {
+              setShowCategorySuggestions(false);
+              if (selectedCategory) {
+                setCategorySearch(selectedCategory.name);
+              } else {
+                setCategorySearch('');
+              }
+            }, 200);
+          }}
+          mode="outlined"
+          style={styles.input}
+          right={
+            selectedCategory ? (
+              <TextInput.Icon
+                icon="close"
+                onPress={() => {
+                  setFormData({ ...formData, category_id: null, product_id: null, description: '' });
+                  setCategorySearch('');
+                  setProductSearch('');
+                }}
+              />
+            ) : undefined
           }
-        >
-          <Menu.Item
-            onPress={() => {
-              setFormData({ ...formData, product_id: null, description: '' });
-              setProductMenuVisible(false);
+          theme={{ colors: { primary: colors.primary } }}
+        />
+        {showCategorySuggestions && categorySearch && filteredCategories.length > 0 && (
+          <View style={[styles.suggestionsContainer, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+            {filteredCategories.map((category) => (
+              <Button
+                key={category.id}
+                mode="text"
+                onPress={() => {
+                  setFormData({ ...formData, category_id: category.id, product_id: null, description: '' });
+                  setCategorySearch(category.name);
+                  setShowCategorySuggestions(false);
+                  setProductSearch('');
+                }}
+                style={styles.suggestionItem}
+                textColor={colors.text}
+              >
+                {category.name}
+              </Button>
+            ))}
+          </View>
+        )}
+      </View>
+
+      {/* Product Search */}
+      {formData.category_id && (
+        <View style={styles.searchContainer}>
+          <TextInput
+            label={t('tickets.selectProduct')}
+            value={productSearch}
+            onChangeText={(text) => {
+              setProductSearch(text);
+              setShowProductSuggestions(true);
+              if (selectedProduct) {
+                setFormData({ ...formData, product_id: null, description: '' });
+              }
             }}
-            title={t('common.none')}
+            onFocus={() => {
+              if (selectedProduct) {
+                setProductSearch(selectedProduct.name);
+              }
+              setShowProductSuggestions(true);
+            }}
+            onBlur={() => {
+              // Delay to allow click on suggestion
+              setTimeout(() => {
+                setShowProductSuggestions(false);
+                if (selectedProduct) {
+                  setProductSearch(selectedProduct.name);
+                } else {
+                  setProductSearch('');
+                }
+              }, 200);
+            }}
+            mode="outlined"
+            style={styles.input}
+            disabled={loadingProducts}
+            right={
+              selectedProduct ? (
+                <TextInput.Icon
+                  icon="close"
+                  onPress={() => {
+                    setFormData({ ...formData, product_id: null, description: '' });
+                    setProductSearch('');
+                  }}
+                />
+              ) : undefined
+            }
+            theme={{ colors: { primary: colors.primary } }}
           />
-          {products.map((product) => (
-            <Menu.Item
-              key={product.id}
-              onPress={() => {
-                setFormData({ ...formData, product_id: product.id });
-                setProductMenuVisible(false);
-              }}
-              title={product.name}
-            />
-          ))}
-        </Menu>
+          {showProductSuggestions && productSearch && filteredProducts.length > 0 && (
+            <View style={[styles.suggestionsContainer, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+              {filteredProducts.map((product) => (
+                <Button
+                  key={product.id}
+                  mode="text"
+                  onPress={() => {
+                    setFormData({ ...formData, product_id: product.id });
+                    setProductSearch(product.name);
+                    setShowProductSuggestions(false);
+                  }}
+                  style={styles.suggestionItem}
+                  textColor={colors.text}
+                >
+                  {product.name}
+                </Button>
+              ))}
+            </View>
+          )}
+        </View>
       )}
 
       <Divider style={styles.divider} />
@@ -408,7 +516,7 @@ export default function CreateTicketScreen() {
       </Text>
 
       <TextInput
-        label={t('tickets.title')}
+        label={t('tickets.title') + ' *'}
         value={formData.title}
         onChangeText={(text) => setFormData({ ...formData, title: text })}
         mode="outlined"
@@ -586,6 +694,32 @@ const styles = StyleSheet.create({
   },
   dropdownContent: {
     justifyContent: 'flex-start',
+  },
+  searchContainer: {
+    position: 'relative',
+    marginBottom: 15,
+    zIndex: 1,
+  },
+  suggestionsContainer: {
+    position: 'absolute',
+    top: '100%',
+    left: 0,
+    right: 0,
+    maxHeight: 200,
+    borderWidth: 1,
+    borderRadius: 4,
+    marginTop: 4,
+    elevation: 4,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.25,
+    shadowRadius: 3.84,
+    zIndex: 1000,
+  },
+  suggestionItem: {
+    justifyContent: 'flex-start',
+    paddingHorizontal: 16,
+    paddingVertical: 8,
   },
   button: {
     marginTop: 20,

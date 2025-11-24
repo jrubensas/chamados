@@ -63,6 +63,7 @@
     "selectQueue": "Selecionar Fila",
     "ticketDetails": "Detalhes do Chamado",
     "title": "Título",
+    "titleRequired": "O título é obrigatório",
     "description": "Descrição",
     "queue": "Fila",
     "tags": "Tags",

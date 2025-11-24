@@ -63,6 +63,7 @@
     "selectQueue": "Sélectionner une File",
     "ticketDetails": "Détails du Ticket",
     "title": "Titre",
+    "titleRequired": "Le titre est obligatoire",
     "description": "Description",
     "queue": "File",
     "tags": "Tags",
