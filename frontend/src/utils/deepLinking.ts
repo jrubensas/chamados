@@ -29,3 +29,4 @@ export const parseLoginUrl = (url: string): { corporationCode?: string } | null 
   return null;
 };
 
+

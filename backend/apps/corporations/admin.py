@@ -18,3 +18,4 @@ class CorporationSettingsAdmin(admin.ModelAdmin):
     list_display = ['corporation', 'auto_assign_tickets', 'require_captcha']
     search_fields = ['corporation__name']
 
+

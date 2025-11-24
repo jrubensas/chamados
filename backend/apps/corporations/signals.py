@@ -23,3 +23,4 @@ def create_corporation_settings(sender, instance, created, **kwargs):
             content_object=instance
         )
 
+

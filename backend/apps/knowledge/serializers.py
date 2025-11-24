@@ -53,3 +53,4 @@ class KnowledgeBaseSerializer(serializers.ModelSerializer):
             'views_count', 'helpful_count', 'created_at', 'updated_at'
         ]
 
+

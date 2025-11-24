@@ -45,3 +45,4 @@ assets.forEach(asset => {
 
 console.log('✅ Assets criados!');
 
+

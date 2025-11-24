@@ -32,3 +32,4 @@ class CorporationSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = ['id', 'code', 'created_at', 'updated_at']
 
+

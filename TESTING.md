@@ -110,3 +110,4 @@ Use `--nomigrations` para testes rápidos:
 python3 -m pytest apps/ -v --nomigrations
 ```
 
+

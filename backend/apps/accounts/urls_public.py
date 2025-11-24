@@ -8,3 +8,4 @@ urlpatterns = [
     path('login/<int:corporation_code>/', views.login_public, name='login_public'),
 ]
 
+

@@ -31,3 +31,4 @@ def log_user_changes(sender, instance, created, **kwargs):
             content_object=instance
         )
 
+

@@ -58,3 +58,4 @@ python3 -m pytest apps/ -v
 - [ ] Testes de Filas e Tags
 - [ ] Testes de Integração End-to-End
 
+

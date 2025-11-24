@@ -53,3 +53,4 @@ else
     echo "💡 O sistema funcionará com armazenamento local até MinIO estar disponível"
 fi
 
+

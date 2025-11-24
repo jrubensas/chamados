@@ -47,3 +47,4 @@ def generate_knowledge_from_ticket(ticket_id):
     except Ticket.DoesNotExist:
         pass
 
+

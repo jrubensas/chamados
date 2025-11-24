@@ -24,3 +24,4 @@ echo ""
 # Iniciar Expo para web no IP específico
 npx expo start --web --host 172.22.229.33
 
+

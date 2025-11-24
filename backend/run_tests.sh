@@ -23,3 +23,4 @@ python3 -m pytest apps/ -v --tb=short --cov=apps --cov-report=term-missing
 echo ""
 echo "=== Testes Concluídos ==="
 
+

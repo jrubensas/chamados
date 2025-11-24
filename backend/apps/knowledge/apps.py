@@ -6,3 +6,4 @@ class KnowledgeConfig(AppConfig):
     name = 'apps.knowledge'
     verbose_name = 'Knowledge Base'
 
+

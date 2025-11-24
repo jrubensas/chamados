@@ -24,3 +24,4 @@ echo ""
 # Usar 'lan' para permitir acesso pela rede
 EXPO_DEVTOOLS_LISTEN_ADDRESS=172.22.229.33 npx expo start --web --lan
 
+

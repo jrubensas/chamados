@@ -89,3 +89,4 @@ npx expo start --web --lan
 
 **Tudo configurado e pronto para iniciar! 🚀**
 
+

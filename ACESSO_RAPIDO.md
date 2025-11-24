@@ -105,3 +105,4 @@ O sistema está usando **SQLite** temporariamente. Para produção, configure Po
 
 **Tudo pronto para uso! 🎉**
 
+

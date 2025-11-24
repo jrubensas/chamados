@@ -197,3 +197,4 @@ class TestTicketTags:
         assert response.status_code == status.HTTP_201_CREATED
         assert TicketTag.objects.filter(name='Bug').exists()
 
+

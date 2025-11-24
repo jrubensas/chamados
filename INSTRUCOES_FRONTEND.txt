@@ -54,3 +54,4 @@
 IMPORTANTE: O Expo precisa rodar em um terminal para você ver
 as URLs. Execute o comando acima e aguarde a URL aparecer!
 
+

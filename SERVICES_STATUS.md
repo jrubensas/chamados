@@ -72,3 +72,4 @@ docker-compose ps
 
 3. Acessar o admin e criar dados de teste
 
+

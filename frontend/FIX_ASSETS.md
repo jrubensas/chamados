@@ -34,3 +34,4 @@ Os assets criados são placeholders mínimos (1x1 pixel). Para produção, subst
 
 Agora você pode iniciar o frontend sem erros de assets!
 
+

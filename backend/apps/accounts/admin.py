@@ -26,3 +26,4 @@ class UserProfileAdmin(admin.ModelAdmin):
     list_display = ['user', 'phone', 'timezone']
     search_fields = ['user__email']
 
+

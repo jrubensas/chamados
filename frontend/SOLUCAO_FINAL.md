@@ -53,3 +53,4 @@ npx expo start --web --lan --clear
 
 Execute o comando acima e aguarde a URL aparecer no terminal!
 
+

@@ -76,3 +76,4 @@ Depois acesse a URL que aparecer no terminal!
 
 O Expo precisa ser iniciado manualmente no terminal para ver as URLs corretas. O servidor web será iniciado automaticamente quando você executar o comando.
 
+

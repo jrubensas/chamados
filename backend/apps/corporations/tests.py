@@ -81,3 +81,4 @@ class TestCorporation:
         assert settings.auto_assign_tickets is True
         assert settings.require_captcha is True
 
+

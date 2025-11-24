@@ -41,3 +41,4 @@ class AuditLogMiddleware(MiddlewareMixin):
         
         return response
 
+

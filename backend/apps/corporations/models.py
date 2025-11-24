@@ -198,3 +198,4 @@ class CorporationSettings(BaseModel):
     def __str__(self):
         return f"Settings for {self.corporation.name}"
 
+

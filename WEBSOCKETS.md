@@ -117,3 +117,4 @@ redis-cli ping
 - O `runserver` do Django também suporta WebSockets, mas Daphne é recomendado para produção
 - As notificações são isoladas por corporação (segurança)
 
+

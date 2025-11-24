@@ -46,3 +46,4 @@ Os assets criados são placeholders mínimos. Se precisar de imagens reais:
 
 Agora você pode iniciar o frontend sem erros!
 
+

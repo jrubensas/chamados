@@ -37,3 +37,4 @@ class ProductAdmin(admin.ModelAdmin):
     list_filter = ['is_active', 'corporation']
     search_fields = ['name', 'public_link']
 
+

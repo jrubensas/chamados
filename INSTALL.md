@@ -178,3 +178,4 @@ docker-compose restart minio
 4. Configure produtos para links públicos
 5. Configure filas e tags para organização
 
+

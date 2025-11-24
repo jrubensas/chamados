@@ -57,3 +57,4 @@ npx expo start --web --lan --clear
 
 O `--clear` limpa o cache e evita problemas com módulos corrompidos.
 
+

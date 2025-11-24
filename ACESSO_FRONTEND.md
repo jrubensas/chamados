@@ -108,3 +108,4 @@ npx expo start --web --lan
 
 **Depois acesse a URL que aparecer no terminal!**
 
+

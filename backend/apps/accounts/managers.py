@@ -33,3 +33,4 @@ class UserManager(BaseUserManager):
         
         return self.create_user(email, username, password, **extra_fields)
 
+

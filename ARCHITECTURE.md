@@ -194,3 +194,4 @@ Django migrations para versionamento do banco de dados
 6. Load balancing
 7. CDN para assets estáticos
 
+

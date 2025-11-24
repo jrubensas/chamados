@@ -206,3 +206,4 @@ class KnowledgeAttachment(BaseModel):
     def __str__(self):
         return f"{self.file_name} - {self.knowledge.title}"
 
+

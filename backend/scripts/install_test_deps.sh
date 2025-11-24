@@ -18,3 +18,4 @@ echo ""
 echo "=== Dependências Instaladas ==="
 echo "Execute: python3 -m pytest apps/ -v"
 
+

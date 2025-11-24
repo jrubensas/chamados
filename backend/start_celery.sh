@@ -11,3 +11,4 @@ fi
 # Iniciar Celery worker
 celery -A config.celery worker --loglevel=info --hostname=worker@%h
 
+

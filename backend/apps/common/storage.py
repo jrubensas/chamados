@@ -45,3 +45,4 @@ class MinIOStorage(S3Storage):
         except S3Error as e:
             logger.error(f"Error ensuring bucket exists: {e}")
 
+

@@ -164,3 +164,4 @@ class TestUserProfile:
         user.refresh_from_db()
         assert user.first_name == 'Updated'
 
+

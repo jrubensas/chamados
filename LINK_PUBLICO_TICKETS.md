@@ -116,3 +116,4 @@ http://172.22.229.33:8000/api/v1/public/tickets/create/abc123def456/
 
 O link público **não contém o código da corporação diretamente na URL**, mas a corporação é identificada automaticamente através do produto associado ao `public_link`. Isso torna o link mais seguro, pois o código da corporação não fica exposto.
 
+

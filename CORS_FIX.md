@@ -53,3 +53,4 @@ pkill -f "manage.py runserver"
 
 **Agora o login e as requisições devem funcionar corretamente!**
 
+

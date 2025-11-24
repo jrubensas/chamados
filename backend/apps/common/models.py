@@ -45,3 +45,4 @@ class BaseModel(models.Model):
         self.deleted_at = None
         self.save(update_fields=['is_deleted', 'deleted_at'])
 
+

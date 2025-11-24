@@ -32,3 +32,4 @@ O webpack pode estar compilando ainda. Aguarde alguns segundos e verifique novam
 
 O frontend está compilado e rodando. Acesse a URL que aparecer no terminal do Expo!
 
+

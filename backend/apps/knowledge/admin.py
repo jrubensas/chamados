@@ -26,3 +26,4 @@ class KnowledgeTagAdmin(admin.ModelAdmin):
     list_filter = ['corporation']
     search_fields = ['name']
 
+
