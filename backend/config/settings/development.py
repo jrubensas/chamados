@@ -36,3 +36,22 @@ EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
 # Disable SSL for MinIO in development
 MINIO_USE_HTTPS = False
 
+# Use in-memory channel layer if Redis is not available (for development)
+# This allows WebSockets to work without Redis, but only for single process
+try:
+    import redis
+    redis_client = redis.Redis(
+        host=os.environ.get('REDIS_HOST', '172.22.229.33'),
+        port=int(os.environ.get('REDIS_PORT', 6379)),
+        socket_connect_timeout=2
+    )
+    redis_client.ping()
+    # Redis is available, use it
+except (redis.ConnectionError, redis.TimeoutError, Exception):
+    # Redis not available, use in-memory
+    CHANNEL_LAYERS = {
+        'default': {
+            'BACKEND': 'channels.layers.InMemoryChannelLayer',
+        },
+    }
+

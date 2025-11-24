@@ -247,19 +247,40 @@ CELERY_TIMEZONE = TIME_ZONE
 
 # Channels Configuration (WebSockets)
 ASGI_APPLICATION = 'config.asgi.application'
-CHANNEL_LAYERS = {
-    'default': {
-        'BACKEND': 'channels_redis.core.RedisChannelLayer',
-        'CONFIG': {
-            "hosts": [(env('REDIS_HOST', default='172.22.229.33'), env.int('REDIS_PORT', default=6379))],
-            "channel_capacity": {
-                "http.request": 200,
-                "http.response!*": 10,
-                "websocket.send!*": 20,
+
+# Try to use Redis, fallback to in-memory for development
+try:
+    import redis
+    redis_client = redis.Redis(
+        host=env('REDIS_HOST', default='172.22.229.33'),
+        port=env.int('REDIS_PORT', default=6379),
+        socket_connect_timeout=2
+    )
+    redis_client.ping()
+    # Redis is available
+    CHANNEL_LAYERS = {
+        'default': {
+            'BACKEND': 'channels_redis.core.RedisChannelLayer',
+            'CONFIG': {
+                "hosts": [(env('REDIS_HOST', default='172.22.229.33'), env.int('REDIS_PORT', default=6379))],
+                "channel_capacity": {
+                    "http.request": 200,
+                    "http.response!*": 10,
+                    "websocket.send!*": 20,
+                },
             },
         },
-    },
-}
+    }
+except (redis.ConnectionError, redis.TimeoutError, Exception):
+    # Redis not available, use in-memory channel layer (only works for single process)
+    import logging
+    logger = logging.getLogger(__name__)
+    logger.warning("Redis não disponível, usando Channel Layer in-memory (apenas para desenvolvimento)")
+    CHANNEL_LAYERS = {
+        'default': {
+            'BACKEND': 'channels.layers.InMemoryChannelLayer',
+        },
+    }
 
 # reCAPTCHA Settings
 RECAPTCHA_PUBLIC_KEY = env('RECAPTCHA_PUBLIC_KEY', default='')
