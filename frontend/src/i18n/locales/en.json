@@ -126,7 +126,16 @@
     "privacyPolicy": "Privacy Policy",
     "termsOfService": "Terms of Service",
     "support": "Support",
-    "allRightsReserved": "All rights reserved"
+    "allRightsReserved": "All rights reserved",
+    "editProfile": "Edit Profile",
+    "editProfileDescription": "Edit your personal data and change password",
+    "changePassword": "Change Password",
+    "cancelPasswordChange": "Cancel Change",
+    "currentPassword": "Current Password",
+    "newPassword": "New Password",
+    "confirmNewPassword": "Confirm New Password",
+    "profileUpdated": "Profile updated successfully",
+    "confirmUpdateProfile": "Do you want to save profile changes?"
   },
   "admin": {
     "adminPanel": "Admin Panel",

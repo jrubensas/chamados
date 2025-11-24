@@ -44,6 +44,18 @@ export default function ProfileScreen({ navigation }: any) {
       <Card style={[styles.card, { backgroundColor: colors.surface }]}>
         <Card.Content>
           <List.Item
+            title={t('profile.editProfile', 'Editar Perfil')}
+            description={t('profile.editProfileDescription', 'Editar seus dados pessoais e alterar senha')}
+            left={(props) => (
+              <List.Icon {...props} icon="account-edit" color={colors.primary} />
+            )}
+            right={(props) => <List.Icon {...props} icon="chevron-right" />}
+            onPress={() => navigation.navigate('EditProfile')}
+            titleStyle={{ color: colors.text }}
+            descriptionStyle={{ color: colors.textSecondary }}
+          />
+          <Divider />
+          <List.Item
             title={t('profile.theme')}
             description={isDark ? t('profile.darkTheme') : t('profile.lightTheme')}
             left={(props) => (

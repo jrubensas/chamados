@@ -418,6 +418,74 @@ def password_reset_confirm(request):
     return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
 
+@swagger_auto_schema(
+    method='post',
+    operation_summary='Alterar senha do usuário',
+    operation_description='Altera a senha do usuário autenticado. Requer a senha atual.',
+    request_body=openapi.Schema(
+        type=openapi.TYPE_OBJECT,
+        required=['current_password', 'new_password'],
+        properties={
+            'current_password': openapi.Schema(type=openapi.TYPE_STRING, description='Senha atual'),
+            'new_password': openapi.Schema(type=openapi.TYPE_STRING, description='Nova senha'),
+        }
+    ),
+    responses={
+        200: openapi.Response(description='Senha alterada com sucesso'),
+        400: openapi.Response(description='Dados inválidos'),
+        401: openapi.Response(description='Não autenticado'),
+    },
+    security=[{'Bearer': []}],
+    tags=['Autenticação']
+)
+@api_view(['POST'])
+@permission_classes([permissions.IsAuthenticated])
+def password_change(request):
+    """
+    Change user password
+    """
+    current_password = request.data.get('current_password')
+    new_password = request.data.get('new_password')
+    
+    if not current_password or not new_password:
+        return Response(
+            {'error': 'Senha atual e nova senha são obrigatórias.'},
+            status=status.HTTP_400_BAD_REQUEST
+        )
+    
+    # Verify current password
+    if not request.user.check_password(current_password):
+        return Response(
+            {'error': 'Senha atual incorreta.'},
+            status=status.HTTP_400_BAD_REQUEST
+        )
+    
+    # Validate new password
+    try:
+        from django.contrib.auth.password_validation import validate_password
+        validate_password(new_password, request.user)
+    except Exception as e:
+        return Response(
+            {'error': str(e)},
+            status=status.HTTP_400_BAD_REQUEST
+        )
+    
+    # Set new password
+    request.user.set_password(new_password)
+    request.user.save()
+    
+    create_audit_log(
+        user=request.user,
+        action='Password changed',
+        action_type='update',
+        model_name='User',
+        content_object=request.user,
+        request=request
+    )
+    
+    return Response({'message': 'Senha alterada com sucesso.'}, status=status.HTTP_200_OK)
+
+
 @api_view(['POST'])
 @permission_classes([permissions.IsAuthenticated])
 def enable_2fa(request):

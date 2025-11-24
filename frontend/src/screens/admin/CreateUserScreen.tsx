@@ -3,6 +3,7 @@ import { View, StyleSheet, ScrollView } from 'react-native';
 import { TextInput, Button, Text, Switch, useTheme as usePaperTheme } from 'react-native-paper';
 import { useTranslation } from 'react-i18next';
 import { useTheme } from '../../contexts/ThemeContext';
+import { useAuth } from '../../hooks/useAuth';
 import api from '../../services/api';
 import Toast from 'react-native-toast-message';
 import ConfirmDialog from '../../components/ConfirmDialog';
@@ -10,9 +11,18 @@ import ConfirmDialog from '../../components/ConfirmDialog';
 export default function CreateUserScreen({ navigation, route }: any) {
   const { t } = useTranslation();
   const { colors } = useTheme();
+  const { user: currentUser } = useAuth();
   const paperTheme = usePaperTheme();
   const userId = route?.params?.userId;
   const isEditing = !!userId;
+  
+  // Check if current user is admin
+  const isSystemAdmin = currentUser?.is_superuser || currentUser?.is_staff;
+  const isCorpAdmin = currentUser?.corporations?.some((corp: any) => corp.is_admin === true) || false;
+  const isAdmin = isSystemAdmin || isCorpAdmin;
+  
+  // Allow editing only if current user is admin
+  const canEdit = !isEditing || isAdmin;
 
   const [formData, setFormData] = useState({
     email: '',
@@ -158,7 +168,7 @@ export default function CreateUserScreen({ navigation, route }: any) {
           autoCapitalize="none"
           style={styles.input}
           error={!!errors.email}
-          editable={!isEditing}
+          editable={canEdit}
           theme={{ colors: { primary: colors.primary, onSurfaceVariant: colors.onSurfaceVariant } }}
         />
         {errors.email && <Text style={styles.errorText}>{Array.isArray(errors.email) ? errors.email[0] : errors.email}</Text>}
@@ -173,7 +183,7 @@ export default function CreateUserScreen({ navigation, route }: any) {
           mode="outlined"
           style={styles.input}
           error={!!errors.username}
-          editable={!isEditing}
+          editable={canEdit}
           theme={{ colors: { primary: colors.primary, onSurfaceVariant: colors.onSurfaceVariant } }}
         />
         {errors.username && <Text style={styles.errorText}>{Array.isArray(errors.username) ? errors.username[0] : errors.username}</Text>}
@@ -188,7 +198,7 @@ export default function CreateUserScreen({ navigation, route }: any) {
           mode="outlined"
           style={styles.input}
           error={!!errors.first_name}
-          editable={!isEditing}
+          editable={canEdit}
           theme={{ colors: { primary: colors.primary, onSurfaceVariant: colors.onSurfaceVariant } }}
         />
         {errors.first_name && <Text style={styles.errorText}>{Array.isArray(errors.first_name) ? errors.first_name[0] : errors.first_name}</Text>}
@@ -203,7 +213,7 @@ export default function CreateUserScreen({ navigation, route }: any) {
           mode="outlined"
           style={styles.input}
           error={!!errors.last_name}
-          editable={!isEditing}
+          editable={canEdit}
           theme={{ colors: { primary: colors.primary, onSurfaceVariant: colors.onSurfaceVariant } }}
         />
         {errors.last_name && <Text style={styles.errorText}>{Array.isArray(errors.last_name) ? errors.last_name[0] : errors.last_name}</Text>}
@@ -249,7 +259,7 @@ export default function CreateUserScreen({ navigation, route }: any) {
           <Switch
             value={formData.is_active}
             onValueChange={(value) => setFormData({ ...formData, is_active: value })}
-            disabled={isEditing}
+            disabled={!canEdit}
             color={colors.primary}
           />
         </View>
@@ -261,12 +271,12 @@ export default function CreateUserScreen({ navigation, route }: any) {
           <Switch
             value={formData.is_admin}
             onValueChange={(value) => setFormData({ ...formData, is_admin: value })}
-            disabled={isEditing}
+            disabled={!canEdit}
             color={colors.primary}
           />
         </View>
 
-        {isEditing && (
+        {isEditing && !canEdit && (
           <View style={[styles.infoBox, { backgroundColor: colors.surfaceVariant, borderColor: colors.border }]}>
             <Text style={[styles.infoText, { color: colors.textSecondary }]}>
               {t('admin.userEditNotAllowed', 'A edição de usuários não é permitida. Esta tela é apenas para visualização.')}
@@ -274,7 +284,7 @@ export default function CreateUserScreen({ navigation, route }: any) {
           </View>
         )}
 
-        {!isEditing && (
+        {canEdit && (
           <Button
             mode="contained"
             onPress={handleSubmit}
@@ -282,7 +292,7 @@ export default function CreateUserScreen({ navigation, route }: any) {
             style={[styles.button, { backgroundColor: colors.primary }]}
             labelStyle={{ color: colors.onPrimary }}
           >
-            {t('common.create')}
+            {isEditing ? t('common.save') : t('common.create')}
           </Button>
         )}
       </View>

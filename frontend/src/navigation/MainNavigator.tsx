@@ -10,6 +10,7 @@ import CreateTicketScreen from '../screens/tickets/CreateTicketScreen';
 import KnowledgeScreen from '../screens/knowledge/KnowledgeScreen';
 import KnowledgeDetailScreen from '../screens/knowledge/KnowledgeDetailScreen';
 import ProfileScreen from '../screens/profile/ProfileScreen';
+import EditProfileScreen from '../screens/profile/EditProfileScreen';
 import SettingsScreen from '../screens/profile/SettingsScreen';
 import AboutScreen from '../screens/profile/AboutScreen';
 import AdminScreen from '../screens/admin/AdminScreen';
@@ -101,6 +102,7 @@ function ProfileStack() {
       }}
     >
       <Stack.Screen name="ProfileMain" component={ProfileScreen} options={{ title: 'Profile' }} />
+      <Stack.Screen name="EditProfile" component={EditProfileScreen} options={{ title: 'Edit Profile' }} />
       <Stack.Screen name="Settings" component={SettingsScreen} options={{ title: 'Settings' }} />
       <Stack.Screen name="About" component={AboutScreen} options={{ title: 'About' }} />
       <Stack.Screen name="Admin" component={AdminStack} options={{ headerShown: false }} />

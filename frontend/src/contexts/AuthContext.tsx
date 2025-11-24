@@ -28,6 +28,7 @@ interface AuthContextType {
   login: (email: string, password: string, corporationCode: number) => Promise<void>;
   logout: () => Promise<void>;
   register: (data: any) => Promise<void>;
+  refreshUser: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -105,6 +106,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setUser(userData);
   };
 
+  const refreshUser = async () => {
+    try {
+      const response = await api.get('/auth/profile/');
+      setUser(response.data);
+    } catch (error) {
+      console.error('Error refreshing user:', error);
+    }
+  };
+
   return (
     <AuthContext.Provider
       value={{
@@ -114,6 +124,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         login,
         logout,
         register,
+        refreshUser,
       }}
     >
       {children}

@@ -126,7 +126,16 @@
     "privacyPolicy": "Politique de confidentialité",
     "termsOfService": "Conditions d'utilisation",
     "support": "Support",
-    "allRightsReserved": "Tous droits réservés"
+    "allRightsReserved": "Tous droits réservés",
+    "editProfile": "Modifier le Profil",
+    "editProfileDescription": "Modifier vos données personnelles et changer le mot de passe",
+    "changePassword": "Changer le Mot de Passe",
+    "cancelPasswordChange": "Annuler le Changement",
+    "currentPassword": "Mot de Passe Actuel",
+    "newPassword": "Nouveau Mot de Passe",
+    "confirmNewPassword": "Confirmer le Nouveau Mot de Passe",
+    "profileUpdated": "Profil mis à jour avec succès",
+    "confirmUpdateProfile": "Voulez-vous enregistrer les modifications du profil?"
   },
   "admin": {
     "adminPanel": "Panneau d'administration",
