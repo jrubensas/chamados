@@ -11,22 +11,6 @@ from rest_framework import permissions
 from drf_yasg.views import get_schema_view
 from drf_yasg import openapi
 
-# Configuração de segurança JWT para a documentação
-security_definitions = {
-    'Bearer': {
-        'type': 'apiKey',
-        'name': 'Authorization',
-        'in': 'header',
-        'description': 'Token JWT no formato: Bearer <token>'
-    },
-    'CorporationCode': {
-        'type': 'apiKey',
-        'name': 'X-Corporation-Code',
-        'in': 'header',
-        'description': 'Código da corporação (obrigatório para a maioria dos endpoints)'
-    }
-}
-
 # Configuração do schema OpenAPI para documentação
 schema_view = get_schema_view(
     openapi.Info(
@@ -94,7 +78,6 @@ schema_view = get_schema_view(
     ),
     public=True,
     permission_classes=(permissions.AllowAny,),
-    security=[],
 )
 
 urlpatterns = [

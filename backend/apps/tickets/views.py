@@ -979,7 +979,8 @@ def get_product_categories_public(request, corporation_code):
     
     categories = ProductCategory.objects.filter(
         corporation=corporation,
-        is_active=True
+        is_active=True,
+        is_deleted=False
     ).order_by('order', 'name')
     
     serializer = ProductCategorySerializer(categories, many=True)
@@ -1023,7 +1024,8 @@ def get_products_public(request, corporation_code):
     
     products = Product.objects.filter(
         corporation=corporation,
-        is_active=True
+        is_active=True,
+        is_deleted=False
     )
     
     # Filter by category if provided
