@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { View, StyleSheet, ScrollView, Platform, Alert } from 'react-native';
+import { View, StyleSheet, ScrollView, Platform } from 'react-native';
 import { 
   TextInput, Button, Text, Chip, Menu, Divider, 
   useTheme as usePaperTheme 
@@ -10,6 +10,7 @@ import { useTheme } from '../../contexts/ThemeContext';
 import api from '../../services/api';
 import Toast from 'react-native-toast-message';
 import RichTextEditor from '../../components/RichTextEditor';
+import ConfirmDialog from '../../components/ConfirmDialog';
 
 export default function CreateTicketScreen() {
   const { t } = useTranslation();
@@ -37,6 +38,7 @@ export default function CreateTicketScreen() {
   const [loadingProducts, setLoadingProducts] = useState(false);
   const [loadingQueues, setLoadingQueues] = useState(true);
   const [loadingTags, setLoadingTags] = useState(true);
+  const [showConfirmDialog, setShowConfirmDialog] = useState(false);
   
   // Data
   const [categories, setCategories] = useState<any[]>([]);
@@ -220,35 +222,8 @@ export default function CreateTicketScreen() {
       return;
     }
 
-    // Confirmação antes de criar
-    const confirmed = await new Promise<boolean>((resolve) => {
-      if (Platform.OS === 'web' && typeof window !== 'undefined') {
-        const result = window.confirm(
-          `${t('common.confirm', 'Confirmar')}\n\n${t('tickets.confirmCreateTicket', 'Deseja criar este ticket?')}`
-        );
-        resolve(result);
-      } else {
-        Alert.alert(
-          t('common.confirm', 'Confirmar'),
-          t('tickets.confirmCreateTicket', 'Deseja criar este ticket?'),
-          [
-            {
-              text: t('common.cancel', 'Cancelar'),
-              style: 'cancel',
-              onPress: () => resolve(false),
-            },
-            {
-              text: t('common.confirm', 'Confirmar'),
-              onPress: () => resolve(true),
-            },
-          ]
-        );
-      }
-    });
-
-    if (confirmed) {
-      await executeSubmit();
-    }
+    // Mostrar diálogo de confirmação
+    setShowConfirmDialog(true);
   };
 
   const executeSubmit = async () => {
@@ -555,6 +530,17 @@ export default function CreateTicketScreen() {
       >
         {t('common.create')}
       </Button>
+      
+      <ConfirmDialog
+        visible={showConfirmDialog}
+        title={t('common.confirm', 'Confirmar')}
+        message={t('tickets.confirmCreateTicket', 'Deseja criar este ticket?')}
+        onConfirm={async () => {
+          setShowConfirmDialog(false);
+          await executeSubmit();
+        }}
+        onCancel={() => setShowConfirmDialog(false)}
+      />
     </ScrollView>
   );
 }

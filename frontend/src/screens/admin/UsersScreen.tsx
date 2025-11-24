@@ -1,11 +1,12 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { View, StyleSheet, FlatList, RefreshControl, Alert, Platform } from 'react-native';
+import { View, StyleSheet, FlatList, RefreshControl } from 'react-native';
 import { Card, Text, Button, FAB, Chip, IconButton, Searchbar, Menu } from 'react-native-paper';
 import { useTranslation } from 'react-i18next';
 import { useFocusEffect } from '@react-navigation/native';
 import { useTheme } from '../../contexts/ThemeContext';
 import api from '../../services/api';
 import { useAuth } from '../../hooks/useAuth';
+import ConfirmDialog from '../../components/ConfirmDialog';
 
 export default function UsersScreen({ navigation }: any) {
   const { t } = useTranslation();
@@ -15,6 +16,9 @@ export default function UsersScreen({ navigation }: any) {
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [menuVisible, setMenuVisible] = useState<{ [key: number]: boolean }>({});
+  const [showConfirmDialog, setShowConfirmDialog] = useState(false);
+  const [selectedUserId, setSelectedUserId] = useState<number | null>(null);
+  const [selectedUserActive, setSelectedUserActive] = useState<boolean>(false);
 
   const loadUsers = useCallback(async () => {
     try {
@@ -41,41 +45,23 @@ export default function UsersScreen({ navigation }: any) {
 
 
   const toggleUserStatus = async (userId: number, isActive: boolean) => {
-    // Confirmação antes de alterar status
-    const confirmed = await new Promise<boolean>((resolve) => {
-      const message = isActive 
-        ? t('admin.confirmDeactivateUser', 'Deseja desativar este usuário?')
-        : t('admin.confirmActivateUser', 'Deseja ativar este usuário?');
-      
-      if (Platform.OS === 'web' && typeof window !== 'undefined') {
-        const result = window.confirm(`${t('common.confirm', 'Confirmar')}\n\n${message}`);
-        resolve(result);
-      } else {
-        Alert.alert(
-          t('common.confirm', 'Confirmar'),
-          message,
-          [
-            {
-              text: t('common.cancel', 'Cancelar'),
-              style: 'cancel',
-              onPress: () => resolve(false),
-            },
-            {
-              text: t('common.confirm', 'Confirmar'),
-              onPress: () => resolve(true),
-            },
-          ]
-        );
-      }
-    });
+    setSelectedUserId(userId);
+    setSelectedUserActive(isActive);
+    setShowConfirmDialog(true);
+  };
 
-    if (confirmed) {
-      try {
-        await api.patch(`/corporations/users/${userId}/`, { is_active: !isActive });
-        loadUsers();
-      } catch (error) {
-        console.error('Error toggling user status:', error);
-      }
+  const executeToggleUserStatus = async () => {
+    if (selectedUserId === null) return;
+    
+    try {
+      await api.patch(`/corporations/users/${selectedUserId}/`, { is_active: !selectedUserActive });
+      loadUsers();
+      setShowConfirmDialog(false);
+      setSelectedUserId(null);
+    } catch (error) {
+      console.error('Error toggling user status:', error);
+      setShowConfirmDialog(false);
+      setSelectedUserId(null);
     }
   };
 
@@ -173,6 +159,19 @@ export default function UsersScreen({ navigation }: any) {
         icon="plus"
         style={[styles.fab, { backgroundColor: colors.primary }]}
         onPress={() => navigation.navigate('CreateUser')}
+      />
+      
+      <ConfirmDialog
+        visible={showConfirmDialog}
+        title={t('common.confirm', 'Confirmar')}
+        message={selectedUserActive 
+          ? t('admin.confirmDeactivateUser', 'Deseja desativar este usuário?')
+          : t('admin.confirmActivateUser', 'Deseja ativar este usuário?')}
+        onConfirm={executeToggleUserStatus}
+        onCancel={() => {
+          setShowConfirmDialog(false);
+          setSelectedUserId(null);
+        }}
       />
     </View>
   );

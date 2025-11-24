@@ -1,10 +1,11 @@
 import React, { useState, useEffect } from 'react';
-import { View, StyleSheet, ScrollView, Alert, Platform } from 'react-native';
+import { View, StyleSheet, ScrollView, Alert } from 'react-native';
 import { TextInput, Button, Text, Switch, Chip, useTheme as usePaperTheme } from 'react-native-paper';
 import { useTranslation } from 'react-i18next';
 import { useTheme } from '../../contexts/ThemeContext';
 import api from '../../services/api';
 import Toast from 'react-native-toast-message';
+import ConfirmDialog from '../../components/ConfirmDialog';
 
 export default function CreateQueueScreen({ navigation, route }: any) {
   const { t } = useTranslation();
@@ -24,6 +25,8 @@ export default function CreateQueueScreen({ navigation, route }: any) {
   const [loading, setLoading] = useState(false);
   const [loadingAgents, setLoadingAgents] = useState(false);
   const [errors, setErrors] = useState<any>({});
+  const [showConfirmDialog, setShowConfirmDialog] = useState(false);
+  const [showDeleteDialog, setShowDeleteDialog] = useState(false);
 
   useEffect(() => {
     loadAgents();
@@ -71,37 +74,8 @@ export default function CreateQueueScreen({ navigation, route }: any) {
       return;
     }
 
-    // Confirmação antes de salvar
-    const confirmed = await new Promise<boolean>((resolve) => {
-      const message = isEditing 
-        ? t('admin.confirmUpdateQueue', 'Deseja salvar as alterações desta fila?')
-        : t('admin.confirmCreateQueue', 'Deseja criar esta fila?');
-      
-      if (Platform.OS === 'web' && typeof window !== 'undefined') {
-        const result = window.confirm(`${t('common.confirm', 'Confirmar')}\n\n${message}`);
-        resolve(result);
-      } else {
-        Alert.alert(
-          t('common.confirm', 'Confirmar'),
-          message,
-          [
-            {
-              text: t('common.cancel', 'Cancelar'),
-              style: 'cancel',
-              onPress: () => resolve(false),
-            },
-            {
-              text: t('common.confirm', 'Confirmar'),
-              onPress: () => resolve(true),
-            },
-          ]
-        );
-      }
-    });
-
-    if (confirmed) {
-      await executeSubmit();
-    }
+    // Mostrar diálogo de confirmação
+    setShowConfirmDialog(true);
   };
 
   const executeSubmit = async () => {
@@ -162,35 +136,25 @@ export default function CreateQueueScreen({ navigation, route }: any) {
 
   const handleDelete = () => {
     if (!isEditing) return;
+    setShowDeleteDialog(true);
+  };
 
-    Alert.alert(
-      t('common.delete'),
-      t('admin.confirmDeleteQueue'),
-      [
-        { text: t('common.cancel'), style: 'cancel' },
-        {
-          text: t('common.delete'),
-          style: 'destructive',
-          onPress: async () => {
-            try {
-              await api.delete(`/tickets/queues/${queueId}/`);
-              Toast.show({
-                type: 'success',
-                text1: t('common.success'),
-                text2: t('admin.queueDeleted'),
-              });
-              navigation.goBack();
-            } catch (error: any) {
-              Toast.show({
-                type: 'error',
-                text1: t('common.error'),
-                text2: error.response?.data?.detail || t('common.errorDeletingData'),
-              });
-            }
-          },
-        },
-      ]
-    );
+  const executeDelete = async () => {
+    try {
+      await api.delete(`/tickets/queues/${queueId}/`);
+      Toast.show({
+        type: 'success',
+        text1: t('common.success'),
+        text2: t('admin.queueDeleted'),
+      });
+      navigation.goBack();
+    } catch (error: any) {
+      Toast.show({
+        type: 'error',
+        text1: t('common.error'),
+        text2: error.response?.data?.detail || t('common.errorDeletingData'),
+      });
+    }
   };
 
   return (
@@ -301,6 +265,31 @@ export default function CreateQueueScreen({ navigation, route }: any) {
           </Button>
         )}
       </View>
+      
+      <ConfirmDialog
+        visible={showConfirmDialog}
+        title={t('common.confirm', 'Confirmar')}
+        message={isEditing 
+          ? t('admin.confirmUpdateQueue', 'Deseja salvar as alterações desta fila?')
+          : t('admin.confirmCreateQueue', 'Deseja criar esta fila?')}
+        onConfirm={async () => {
+          setShowConfirmDialog(false);
+          await executeSubmit();
+        }}
+        onCancel={() => setShowConfirmDialog(false)}
+      />
+      
+      <ConfirmDialog
+        visible={showDeleteDialog}
+        title={t('common.delete')}
+        message={t('admin.confirmDeleteQueue')}
+        onConfirm={async () => {
+          setShowDeleteDialog(false);
+          await executeDelete();
+        }}
+        onCancel={() => setShowDeleteDialog(false)}
+        destructive={true}
+      />
     </ScrollView>
   );
 }

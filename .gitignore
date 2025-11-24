@@ -81,6 +81,7 @@ htmlcov/
 
 # MinIO / Storage
 minio-data/
+minio_data/
 uploads/
 *.db
 

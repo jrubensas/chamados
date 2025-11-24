@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { View, StyleSheet, ScrollView, FlatList, Alert, Platform } from 'react-native';
+import { View, StyleSheet, ScrollView, FlatList } from 'react-native';
 import { Text, Button, Chip, Card } from 'react-native-paper';
 import { useTranslation } from 'react-i18next';
 import { useTheme } from '../../contexts/ThemeContext';
@@ -7,6 +7,7 @@ import api from '../../services/api';
 import Toast from 'react-native-toast-message';
 import HtmlRenderer from '../../components/HtmlRenderer';
 import RichTextEditor from '../../components/RichTextEditor';
+import ConfirmDialog from '../../components/ConfirmDialog';
 
 export default function TicketDetailScreen({ route, navigation }: any) {
   const { t } = useTranslation();
@@ -17,6 +18,8 @@ export default function TicketDetailScreen({ route, navigation }: any) {
   const [loading, setLoading] = useState(true);
   const [commentText, setCommentText] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [showConfirmCommentDialog, setShowConfirmCommentDialog] = useState(false);
+  const [showConfirmCloseDialog, setShowConfirmCloseDialog] = useState(false);
 
   useEffect(() => {
     loadTicket();
@@ -85,37 +88,8 @@ export default function TicketDetailScreen({ route, navigation }: any) {
       return;
     }
 
-    // Confirmação antes de adicionar comentário
-    const confirmed = await new Promise<boolean>((resolve) => {
-      if (Platform.OS === 'web' && typeof window !== 'undefined') {
-        // Fallback para web usando window.confirm
-        const result = window.confirm(
-          `${t('common.confirm', 'Confirmar')}\n\n${t('tickets.confirmAddComment', 'Deseja adicionar este comentário?')}`
-        );
-        resolve(result);
-      } else {
-        // Usar Alert.alert para mobile
-        Alert.alert(
-          t('common.confirm', 'Confirmar'),
-          t('tickets.confirmAddComment', 'Deseja adicionar este comentário?'),
-          [
-            {
-              text: t('common.cancel', 'Cancelar'),
-              style: 'cancel',
-              onPress: () => resolve(false),
-            },
-            {
-              text: t('common.confirm', 'Confirmar'),
-              onPress: () => resolve(true),
-            },
-          ]
-        );
-      }
-    });
-
-    if (confirmed) {
-      await executeAddComment();
-    }
+    // Mostrar diálogo de confirmação
+    setShowConfirmCommentDialog(true);
   };
 
   const executeAddComment = async () => {
@@ -152,38 +126,8 @@ export default function TicketDetailScreen({ route, navigation }: any) {
   };
 
   const handleCloseTicket = async () => {
-    // Confirmação antes de fechar ticket
-    const confirmed = await new Promise<boolean>((resolve) => {
-      if (Platform.OS === 'web' && typeof window !== 'undefined') {
-        // Fallback para web usando window.confirm
-        const result = window.confirm(
-          `${t('common.confirm', 'Confirmar')}\n\n${t('tickets.confirmCloseTicket', 'Deseja fechar este ticket?')}`
-        );
-        resolve(result);
-      } else {
-        // Usar Alert.alert para mobile
-        Alert.alert(
-          t('common.confirm', 'Confirmar'),
-          t('tickets.confirmCloseTicket', 'Deseja fechar este ticket?'),
-          [
-            {
-              text: t('common.cancel', 'Cancelar'),
-              style: 'cancel',
-              onPress: () => resolve(false),
-            },
-            {
-              text: t('common.confirm', 'Confirmar'),
-              style: 'destructive',
-              onPress: () => resolve(true),
-            },
-          ]
-        );
-      }
-    });
-
-    if (confirmed) {
-      await executeCloseTicket();
-    }
+    // Mostrar diálogo de confirmação
+    setShowConfirmCloseDialog(true);
   };
 
   const executeCloseTicket = async () => {
@@ -375,6 +319,29 @@ export default function TicketDetailScreen({ route, navigation }: any) {
           {t('tickets.closeTicket', 'Fechar Ticket')}
         </Button>
       </View>
+      
+      <ConfirmDialog
+        visible={showConfirmCommentDialog}
+        title={t('common.confirm', 'Confirmar')}
+        message={t('tickets.confirmAddComment', 'Deseja adicionar este comentário?')}
+        onConfirm={async () => {
+          setShowConfirmCommentDialog(false);
+          await executeAddComment();
+        }}
+        onCancel={() => setShowConfirmCommentDialog(false)}
+      />
+      
+      <ConfirmDialog
+        visible={showConfirmCloseDialog}
+        title={t('common.confirm', 'Confirmar')}
+        message={t('tickets.confirmCloseTicket', 'Deseja fechar este ticket?')}
+        onConfirm={async () => {
+          setShowConfirmCloseDialog(false);
+          await executeCloseTicket();
+        }}
+        onCancel={() => setShowConfirmCloseDialog(false)}
+        destructive={true}
+      />
     </ScrollView>
   );
 }

@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
-import { View, StyleSheet, ScrollView, Alert, Platform } from 'react-native';
+import { View, StyleSheet, ScrollView } from 'react-native';
 import { TextInput, Button, Text, Switch, useTheme as usePaperTheme } from 'react-native-paper';
 import { useTranslation } from 'react-i18next';
 import { useTheme } from '../../contexts/ThemeContext';
 import api from '../../services/api';
 import Toast from 'react-native-toast-message';
+import ConfirmDialog from '../../components/ConfirmDialog';
 
 export default function CreateUserScreen({ navigation, route }: any) {
   const { t } = useTranslation();
@@ -25,6 +26,7 @@ export default function CreateUserScreen({ navigation, route }: any) {
   });
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState<any>({});
+  const [showConfirmDialog, setShowConfirmDialog] = useState(false);
 
   React.useEffect(() => {
     if (isEditing) {
@@ -81,37 +83,8 @@ export default function CreateUserScreen({ navigation, route }: any) {
       return;
     }
 
-    // Confirmação antes de salvar
-    const confirmed = await new Promise<boolean>((resolve) => {
-      const message = isEditing 
-        ? t('admin.confirmUpdateUser', 'Deseja salvar as alterações deste usuário?')
-        : t('admin.confirmCreateUser', 'Deseja criar este usuário?');
-      
-      if (Platform.OS === 'web' && typeof window !== 'undefined') {
-        const result = window.confirm(`${t('common.confirm', 'Confirmar')}\n\n${message}`);
-        resolve(result);
-      } else {
-        Alert.alert(
-          t('common.confirm', 'Confirmar'),
-          message,
-          [
-            {
-              text: t('common.cancel', 'Cancelar'),
-              style: 'cancel',
-              onPress: () => resolve(false),
-            },
-            {
-              text: t('common.confirm', 'Confirmar'),
-              onPress: () => resolve(true),
-            },
-          ]
-        );
-      }
-    });
-
-    if (confirmed) {
-      await executeSubmit();
-    }
+    // Mostrar diálogo de confirmação
+    setShowConfirmDialog(true);
   };
 
   const executeSubmit = async () => {
@@ -299,6 +272,19 @@ export default function CreateUserScreen({ navigation, route }: any) {
           {isEditing ? t('common.save') : t('common.create')}
         </Button>
       </View>
+      
+      <ConfirmDialog
+        visible={showConfirmDialog}
+        title={t('common.confirm', 'Confirmar')}
+        message={isEditing 
+          ? t('admin.confirmUpdateUser', 'Deseja salvar as alterações deste usuário?')
+          : t('admin.confirmCreateUser', 'Deseja criar este usuário?')}
+        onConfirm={async () => {
+          setShowConfirmDialog(false);
+          await executeSubmit();
+        }}
+        onCancel={() => setShowConfirmDialog(false)}
+      />
     </ScrollView>
   );
 }
