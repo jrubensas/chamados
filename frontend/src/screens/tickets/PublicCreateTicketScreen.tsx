@@ -13,7 +13,16 @@ const API_BASE_URL = 'http://172.22.229.33:8000/api/v1';
 export default function PublicCreateTicketScreen({ route }: any) {
   const { t } = useTranslation();
   const { colors } = useTheme();
-  const { corporationCode } = route.params || {};
+  
+  // Extrair corporationCode de diferentes formas (route.params, URL, etc)
+  let corporationCode = route?.params?.corporationCode;
+  
+  // Se não estiver em route.params, tentar extrair da URL
+  if (!corporationCode && typeof window !== 'undefined') {
+    const pathMatch = window.location.pathname.match(/\/create-ticket\/(\d+)/);
+    const hashMatch = window.location.hash.match(/\/create-ticket\/(\d+)/);
+    corporationCode = pathMatch?.[1] || hashMatch?.[1];
+  }
   
   const [formData, setFormData] = useState({
     customer_name: '',
@@ -31,10 +40,14 @@ export default function PublicCreateTicketScreen({ route }: any) {
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
+    console.log('PublicCreateTicketScreen - corporationCode:', corporationCode);
+    console.log('PublicCreateTicketScreen - route.params:', route?.params);
+    
     if (corporationCode) {
       loadCorporation();
     } else {
       setLoadingCorporation(false);
+      console.error('Corporation code not found');
       Toast.show({
         type: 'error',
         text1: t('common.error'),
@@ -46,14 +59,37 @@ export default function PublicCreateTicketScreen({ route }: any) {
   const loadCorporation = async () => {
     try {
       setLoadingCorporation(true);
+      console.log('Loading corporation with code:', corporationCode);
+      console.log('API URL:', `${API_BASE_URL}/public/auth/login/${corporationCode}/`);
+      
       const response = await axios.get(`${API_BASE_URL}/public/auth/login/${corporationCode}/`);
-      setCorporation(response.data);
+      console.log('Corporation response:', response.data);
+      
+      // O endpoint retorna {corporation: {...}}
+      if (response.data && response.data.corporation) {
+        setCorporation(response.data.corporation);
+        console.log('Corporation loaded:', response.data.corporation);
+      } else if (response.data) {
+        // Fallback caso o formato seja diferente
+        setCorporation(response.data);
+        console.log('Corporation loaded (fallback):', response.data);
+      } else {
+        throw new Error('Resposta vazia do servidor');
+      }
     } catch (error: any) {
       console.error('Error loading corporation:', error);
+      console.error('Error response:', error.response?.data);
+      console.error('Error status:', error.response?.status);
+      console.error('Error message:', error.message);
+      
+      const errorMessage = error.response?.data?.error || 
+                          error.message || 
+                          t('tickets.corporationNotFound', 'Corporação não encontrada');
+      
       Toast.show({
         type: 'error',
         text1: t('common.error'),
-        text2: error.response?.data?.error || t('tickets.corporationNotFound', 'Corporação não encontrada'),
+        text2: errorMessage,
       });
     } finally {
       setLoadingCorporation(false);
@@ -188,12 +224,17 @@ export default function PublicCreateTicketScreen({ route }: any) {
     );
   }
 
-  if (!corporation) {
+  if (!corporation && !loadingCorporation) {
     return (
       <View style={[styles.container, styles.centerContent, { backgroundColor: colors.background }]}>
         <Text style={[styles.errorText, { color: colors.error }]}>
           {t('tickets.corporationNotFound', 'Corporação não encontrada')}
         </Text>
+        {corporationCode && (
+          <Text style={[styles.errorText, { color: colors.textSecondary, marginTop: 8 }]}>
+            Código: {corporationCode}
+          </Text>
+        )}
       </View>
     );
   }
@@ -203,7 +244,7 @@ export default function PublicCreateTicketScreen({ route }: any) {
       <Card style={[styles.headerCard, { backgroundColor: colors.surface }]}>
         <Card.Content>
           <Text variant="headlineSmall" style={{ color: colors.text, marginBottom: 8 }}>
-            {corporation.name}
+            {corporation?.name || 'Corporação'}
           </Text>
           <Text variant="bodyMedium" style={{ color: colors.textSecondary }}>
             {t('tickets.createPublicTicket', 'Criar Novo Ticket')}
