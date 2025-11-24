@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { View, StyleSheet, ScrollView, Platform } from 'react-native';
+import { View, StyleSheet, ScrollView, Platform, Modal } from 'react-native';
 import { 
-  TextInput, Button, Text, Chip, Menu, Divider, 
+  TextInput, Button, Text, Chip, Menu, Divider, IconButton,
   useTheme as usePaperTheme 
 } from 'react-native-paper';
 import { useTranslation } from 'react-i18next';
@@ -11,6 +11,7 @@ import api from '../../services/api';
 import Toast from 'react-native-toast-message';
 import RichTextEditor from '../../components/RichTextEditor';
 import ConfirmDialog from '../../components/ConfirmDialog';
+import HtmlRenderer from '../../components/HtmlRenderer';
 
 export default function CreateTicketScreen() {
   const { t } = useTranslation();
@@ -39,6 +40,7 @@ export default function CreateTicketScreen() {
   const [loadingQueues, setLoadingQueues] = useState(true);
   const [loadingTags, setLoadingTags] = useState(true);
   const [showConfirmDialog, setShowConfirmDialog] = useState(false);
+  const [showProductDescriptionModal, setShowProductDescriptionModal] = useState(false);
   
   // Data
   const [categories, setCategories] = useState<any[]>([]);
@@ -453,32 +455,43 @@ export default function CreateTicketScreen() {
       {/* Product Dropdown */}
       {formData.category_id && (
         <View ref={productInputRef} style={[styles.dropdownContainer, styles.secondDropdown]}>
-          <TextInput
-            label={t('tickets.selectProduct')}
-            value={selectedProduct ? selectedProduct.name : ''}
-            mode="outlined"
-            style={styles.input}
-            editable={false}
-            disabled={loadingProducts}
-            right={
-              selectedProduct ? (
-                <TextInput.Icon
-                  icon="close"
-                  onPress={() => {
-                    setFormData({ ...formData, product_id: null, description: '' });
-                    setProductSearch('');
-                  }}
-                />
-              ) : (
-                <TextInput.Icon
-                  icon="chevron-down"
-                  onPress={() => setProductDropdownVisible(!productDropdownVisible)}
-                />
-              )
-            }
-            onPressIn={() => setProductDropdownVisible(!productDropdownVisible)}
-            theme={{ colors: { primary: colors.primary } }}
-          />
+          <View style={styles.productInputContainer}>
+            <TextInput
+              label={t('tickets.selectProduct')}
+              value={selectedProduct ? selectedProduct.name : ''}
+              mode="outlined"
+              style={[styles.input, styles.productInput]}
+              editable={false}
+              disabled={loadingProducts}
+              right={
+                selectedProduct ? (
+                  <TextInput.Icon
+                    icon="close"
+                    onPress={() => {
+                      setFormData({ ...formData, product_id: null, description: '' });
+                      setProductSearch('');
+                    }}
+                  />
+                ) : (
+                  <TextInput.Icon
+                    icon="chevron-down"
+                    onPress={() => setProductDropdownVisible(!productDropdownVisible)}
+                  />
+                )
+              }
+              onPressIn={() => setProductDropdownVisible(!productDropdownVisible)}
+              theme={{ colors: { primary: colors.primary } }}
+            />
+            {selectedProduct && (
+              <IconButton
+                icon="help-circle"
+                size={24}
+                iconColor={colors.primary}
+                onPress={() => setShowProductDescriptionModal(true)}
+                style={styles.helpButton}
+              />
+            )}
+          </View>
           
           {productDropdownVisible && (
             <View style={[styles.dropdownMenu, { backgroundColor: colors.surface, borderColor: colors.border }]}>
@@ -677,6 +690,52 @@ export default function CreateTicketScreen() {
         }}
         onCancel={() => setShowConfirmDialog(false)}
       />
+
+      {/* Product Description Modal */}
+      <Modal
+        visible={showProductDescriptionModal}
+        animationType="slide"
+        transparent={true}
+        onRequestClose={() => setShowProductDescriptionModal(false)}
+      >
+        <View style={[styles.modalContainer, { backgroundColor: 'rgba(0, 0, 0, 0.5)' }]}>
+          <View style={[styles.modalContent, { backgroundColor: colors.surface }]}>
+            <View style={[styles.modalHeader, { borderBottomColor: colors.border }]}>
+              <Text variant="titleLarge" style={{ color: colors.text, flex: 1 }}>
+                {selectedProduct?.name || t('tickets.productDescription', 'Descrição do Produto')}
+              </Text>
+              <IconButton
+                icon="close"
+                size={24}
+                iconColor={colors.text}
+                onPress={() => setShowProductDescriptionModal(false)}
+              />
+            </View>
+            <ScrollView 
+              style={styles.modalBody}
+              contentContainerStyle={styles.modalBodyContent}
+            >
+              {selectedProduct?.description ? (
+                <HtmlRenderer html={selectedProduct.description} />
+              ) : (
+                <Text variant="bodyMedium" style={{ color: colors.textSecondary }}>
+                  {t('tickets.noProductDescription', 'Nenhuma descrição disponível para este produto.')}
+                </Text>
+              )}
+            </ScrollView>
+            <View style={[styles.modalFooter, { borderTopColor: colors.border }]}>
+              <Button
+                mode="contained"
+                onPress={() => setShowProductDescriptionModal(false)}
+                style={{ backgroundColor: colors.primary }}
+                labelStyle={{ color: '#FFFFFF' }}
+              >
+                {t('common.close', 'Fechar')}
+              </Button>
+            </View>
+          </View>
+        </View>
+      </Modal>
     </ScrollView>
   );
 }
@@ -764,5 +823,51 @@ const styles = StyleSheet.create({
     marginTop: 20,
     marginBottom: 20,
     paddingVertical: 5,
+  },
+  productInputContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  productInput: {
+    flex: 1,
+  },
+  helpButton: {
+    margin: 0,
+  },
+  modalContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 20,
+  },
+  modalContent: {
+    width: '100%',
+    maxWidth: 600,
+    maxHeight: '80%',
+    borderRadius: 8,
+    elevation: 8,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 4.65,
+  },
+  modalHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    padding: 16,
+    borderBottomWidth: 1,
+  },
+  modalBody: {
+    flex: 1,
+    padding: 16,
+  },
+  modalBodyContent: {
+    paddingBottom: 16,
+  },
+  modalFooter: {
+    padding: 16,
+    borderTopWidth: 1,
+    alignItems: 'flex-end',
   },
 });

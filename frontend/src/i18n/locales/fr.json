@@ -96,7 +96,9 @@
     "confirmCreateTicket": "Voulez-vous créer ce ticket?",
     "confirmAddComment": "Voulez-vous ajouter ce commentaire?",
     "confirmCloseTicket": "Voulez-vous fermer ce ticket?",
-    "commentRequired": "Veuillez saisir un commentaire"
+    "commentRequired": "Veuillez saisir un commentaire",
+    "productDescription": "Description du Produit",
+    "noProductDescription": "Aucune description disponible pour ce produit."
   },
   "knowledge": {
     "title": "Base de connaissances",

@@ -96,7 +96,9 @@
     "confirmCreateTicket": "Do you want to create this ticket?",
     "confirmAddComment": "Do you want to add this comment?",
     "confirmCloseTicket": "Do you want to close this ticket?",
-    "commentRequired": "Please enter a comment"
+    "commentRequired": "Please enter a comment",
+    "productDescription": "Product Description",
+    "noProductDescription": "No description available for this product."
   },
   "knowledge": {
     "title": "Knowledge Base",
