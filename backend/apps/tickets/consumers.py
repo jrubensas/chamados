@@ -75,7 +75,9 @@ class TicketConsumer(AsyncWebsocketConsumer):
             await self.accept()
             
         except (InvalidToken, TokenError, Exception) as e:
-            print(f"WebSocket authentication error: {e}")
+            import logging
+            logger = logging.getLogger(__name__)
+            logger.error(f"WebSocket authentication error: {e}", exc_info=True)
             await self.close()
     
     async def disconnect(self, close_code):
