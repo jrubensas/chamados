@@ -16,13 +16,28 @@ from channels.auth import AuthMiddlewareStack
 from channels.security.websocket import AllowedHostsOriginValidator
 from apps.tickets import routing
 
-application = ProtocolTypeRouter({
-    "http": django_asgi_app,
-    "websocket": AllowedHostsOriginValidator(
-        AuthMiddlewareStack(
+# For development, allow all origins for WebSockets
+# In production, use AllowedHostsOriginValidator
+import os
+if os.environ.get('DJANGO_SETTINGS_MODULE', '').endswith('.development'):
+    # Development: allow all origins
+    application = ProtocolTypeRouter({
+        "http": django_asgi_app,
+        "websocket": AuthMiddlewareStack(
             URLRouter(
                 routing.websocket_urlpatterns
             )
-        )
-    ),
-})
+        ),
+    })
+else:
+    # Production: validate origins
+    application = ProtocolTypeRouter({
+        "http": django_asgi_app,
+        "websocket": AllowedHostsOriginValidator(
+            AuthMiddlewareStack(
+                URLRouter(
+                    routing.websocket_urlpatterns
+                )
+            )
+        ),
+    })
