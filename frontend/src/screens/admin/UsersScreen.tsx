@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { View, StyleSheet, FlatList, RefreshControl } from 'react-native';
+import { View, StyleSheet, FlatList, RefreshControl, Pressable } from 'react-native';
 import { Card, Text, Button, FAB, Chip, IconButton, Searchbar, Menu } from 'react-native-paper';
 import { useTranslation } from 'react-i18next';
 import { useFocusEffect } from '@react-navigation/native';
@@ -75,66 +75,77 @@ export default function UsersScreen({ navigation }: any) {
     const isMenuVisible = menuVisible[item.id] || false;
     
     return (
-      <Card style={[styles.card, { backgroundColor: colors.surface }]}>
-        <Card.Content>
-          <View style={styles.userHeader}>
-            <View style={styles.userInfo}>
-              <Text variant="titleMedium" style={{ color: colors.text }}>
-                {item.first_name} {item.last_name}
-              </Text>
-              <Text variant="bodySmall" style={{ color: colors.textSecondary }}>
-                {item.email}
-              </Text>
-              <Text variant="bodySmall" style={{ color: colors.textSecondary }}>
-                @{item.username}
-              </Text>
-            </View>
-            <Menu
-              visible={isMenuVisible}
-              onDismiss={() => setMenuVisible({ ...menuVisible, [item.id]: false })}
-              anchor={
-                <IconButton
-                  icon="dots-vertical"
-                  onPress={() => setMenuVisible({ ...menuVisible, [item.id]: true })}
+      <Pressable
+        onPress={() => navigation.navigate('CreateUser', { userId: item.id })}
+        style={({ pressed }) => [
+          styles.cardPressable,
+          pressed && { opacity: 0.7 }
+        ]}
+      >
+        <Card style={[styles.card, { backgroundColor: colors.surface }]}>
+          <Card.Content>
+            <View style={styles.userHeader}>
+              <View style={styles.userInfo}>
+                <Text variant="titleMedium" style={{ color: colors.text }}>
+                  {item.first_name} {item.last_name}
+                </Text>
+                <Text variant="bodySmall" style={{ color: colors.textSecondary }}>
+                  {item.email}
+                </Text>
+                <Text variant="bodySmall" style={{ color: colors.textSecondary }}>
+                  @{item.username}
+                </Text>
+              </View>
+              <Menu
+                visible={isMenuVisible}
+                onDismiss={() => setMenuVisible({ ...menuVisible, [item.id]: false })}
+                anchor={
+                  <IconButton
+                    icon="dots-vertical"
+                    onPress={(e) => {
+                      e?.stopPropagation?.();
+                      setMenuVisible({ ...menuVisible, [item.id]: true });
+                    }}
+                  />
+                }
+              >
+                <Menu.Item
+                  onPress={() => {
+                    setMenuVisible({ ...menuVisible, [item.id]: false });
+                    navigation.navigate('CreateUser', { userId: item.id });
+                  }}
+                  title={t('common.edit')}
+                  leadingIcon="pencil"
                 />
-              }
-            >
-              <Menu.Item
-                onPress={() => {
-                  setMenuVisible({ ...menuVisible, [item.id]: false });
-                  navigation.navigate('CreateUser', { userId: item.id });
-                }}
-                title={t('common.edit')}
-                leadingIcon="pencil"
-              />
-              <Menu.Item
-                onPress={() => {
-                  setMenuVisible({ ...menuVisible, [item.id]: false });
-                  toggleUserStatus(item.id, item.is_active);
-                }}
-                title={item.is_active ? t('admin.deactivate') : t('admin.activate')}
-                leadingIcon={item.is_active ? 'account-off' : 'account-check'}
-              />
-            </Menu>
-          </View>
-          <View style={styles.chips}>
-            {item.is_superuser && (
-              <Chip icon="shield-crown" style={[styles.chip, { backgroundColor: colors.accent }]}>
-                {t('admin.superuser')}
-              </Chip>
-            )}
-            {item.is_active ? (
-              <Chip icon="check-circle" style={[styles.chip, { backgroundColor: colors.success }]}>
-                {t('admin.active')}
-              </Chip>
-            ) : (
-              <Chip icon="close-circle" style={[styles.chip, { backgroundColor: colors.error }]}>
-                {t('admin.inactive')}
-              </Chip>
-            )}
-          </View>
-        </Card.Content>
-      </Card>
+                <Menu.Item
+                  onPress={() => {
+                    setMenuVisible({ ...menuVisible, [item.id]: false });
+                    toggleUserStatus(item.id, item.is_active);
+                  }}
+                  title={item.is_active ? t('admin.deactivate') : t('admin.activate')}
+                  leadingIcon={item.is_active ? 'account-off' : 'account-check'}
+                />
+              </Menu>
+            </View>
+            <View style={styles.chips}>
+              {item.is_superuser && (
+                <Chip icon="shield-crown" style={[styles.chip, { backgroundColor: colors.accent }]}>
+                  {t('admin.superuser')}
+                </Chip>
+              )}
+              {item.is_active ? (
+                <Chip icon="check-circle" style={[styles.chip, { backgroundColor: colors.success }]}>
+                  {t('admin.active')}
+                </Chip>
+              ) : (
+                <Chip icon="close-circle" style={[styles.chip, { backgroundColor: colors.error }]}>
+                  {t('admin.inactive')}
+                </Chip>
+              )}
+            </View>
+          </Card.Content>
+        </Card>
+      </Pressable>
     );
   };
 
@@ -187,8 +198,10 @@ const styles = StyleSheet.create({
   list: {
     padding: 16,
   },
-  card: {
+  cardPressable: {
     marginBottom: 12,
+  },
+  card: {
     elevation: 2,
   },
   userHeader: {
