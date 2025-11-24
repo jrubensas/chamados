@@ -728,7 +728,7 @@ export default function CreateTicketScreen() {
                 mode="contained"
                 onPress={() => setShowProductDescriptionModal(false)}
                 style={{ backgroundColor: colors.primary }}
-                labelStyle={{ color: '#FFFFFF' }}
+                labelStyle={{ color: paperTheme.colors.onPrimary }}
               >
                 {t('common.close', 'Fechar')}
               </Button>
