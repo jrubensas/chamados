@@ -677,8 +677,6 @@ class ProductViewSet(viewsets.ModelViewSet):
         )
 
 
-@api_view(['POST'])
-@permission_classes([permissions.AllowAny])
 @api_view(['GET'])
 @permission_classes([permissions.AllowAny])
 def get_product_by_public_link(request, public_link):
