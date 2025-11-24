@@ -789,12 +789,24 @@ def create_ticket_public_by_code(request, corporation_code):
     customer_email = request.data.get('customer_email')
     title = request.data.get('title')
     description = request.data.get('description')
+    product_id = request.data.get('product_id')
     
     if not all([customer_name, customer_email, title, description]):
         return Response(
             {'error': 'Campos obrigatórios: customer_name, customer_email, title, description.'},
             status=status.HTTP_400_BAD_REQUEST
         )
+    
+    # Validate product if provided
+    product = None
+    if product_id:
+        try:
+            product = Product.objects.get(id=product_id, corporation=corporation, is_active=True)
+        except Product.DoesNotExist:
+            return Response(
+                {'error': 'Produto não encontrado ou inativo.'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
     
     # Get or create default queue "Geral"
     default_queue, created = TicketQueue.objects.get_or_create(
@@ -817,7 +829,8 @@ def create_ticket_public_by_code(request, corporation_code):
         customer_phone=request.data.get('customer_phone', ''),
         priority='medium',  # Fixed medium priority
         source='public_link',
-        status=TicketStatus.OPEN
+        status=TicketStatus.OPEN,
+        product=product
     )
     
     # Assign to default queue
@@ -937,4 +950,94 @@ def upload_file_public(request):
             {'error': f'Erro ao fazer upload do arquivo: {str(e)}'},
             status=status.HTTP_500_INTERNAL_SERVER_ERROR
         )
+
+
+@swagger_auto_schema(
+    method='get',
+    operation_summary='Listar categorias de produtos públicas',
+    operation_description='Lista categorias de produtos de uma corporação (sem autenticação).',
+    responses={
+        200: ProductCategorySerializer(many=True),
+        404: openapi.Response(description='Corporação não encontrada'),
+    },
+    tags=['Tickets Públicos']
+)
+@api_view(['GET'])
+@permission_classes([permissions.AllowAny])
+def get_product_categories_public(request, corporation_code):
+    """
+    Get product categories for a corporation (no authentication required)
+    """
+    try:
+        from apps.corporations.models import Corporation
+        corporation = Corporation.objects.get(code=corporation_code, is_active=True)
+    except Corporation.DoesNotExist:
+        return Response(
+            {'error': 'Corporação não encontrada ou inativa.'},
+            status=status.HTTP_404_NOT_FOUND
+        )
+    
+    categories = ProductCategory.objects.filter(
+        corporation=corporation,
+        is_active=True,
+        is_deleted=False
+    ).order_by('order', 'name')
+    
+    serializer = ProductCategorySerializer(categories, many=True)
+    return Response(serializer.data, status=status.HTTP_200_OK)
+
+
+@swagger_auto_schema(
+    method='get',
+    operation_summary='Listar produtos públicos',
+    operation_description='Lista produtos de uma corporação, opcionalmente filtrados por categoria (sem autenticação).',
+    manual_parameters=[
+        openapi.Parameter(
+            'category',
+            openapi.IN_QUERY,
+            description='ID da categoria para filtrar produtos',
+            type=openapi.TYPE_INTEGER,
+            required=False
+        ),
+    ],
+    responses={
+        200: ProductSerializer(many=True),
+        404: openapi.Response(description='Corporação não encontrada'),
+    },
+    tags=['Tickets Públicos']
+)
+@api_view(['GET'])
+@permission_classes([permissions.AllowAny])
+def get_products_public(request, corporation_code):
+    """
+    Get products for a corporation (no authentication required)
+    Can filter by category
+    """
+    try:
+        from apps.corporations.models import Corporation
+        corporation = Corporation.objects.get(code=corporation_code, is_active=True)
+    except Corporation.DoesNotExist:
+        return Response(
+            {'error': 'Corporação não encontrada ou inativa.'},
+            status=status.HTTP_404_NOT_FOUND
+        )
+    
+    products = Product.objects.filter(
+        corporation=corporation,
+        is_active=True,
+        is_deleted=False
+    )
+    
+    # Filter by category if provided
+    category_id = request.GET.get('category')
+    if category_id:
+        try:
+            products = products.filter(category_id=category_id)
+        except ValueError:
+            pass
+    
+    products = products.order_by('name')
+    
+    serializer = ProductSerializer(products, many=True)
+    return Response(serializer.data, status=status.HTTP_200_OK)
 

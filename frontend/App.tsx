@@ -44,8 +44,12 @@ function AppContent() {
 
   // Handle URL-based routing for public login and public ticket creation
   useEffect(() => {
-    if (typeof window !== 'undefined' && !isAuthenticated && !loading) {
+    if (typeof window !== 'undefined' && !isAuthenticated && !loading && navigationRef.current) {
       const checkUrl = () => {
+        console.log('Checking URL for routing...');
+        console.log('pathname:', window.location.pathname);
+        console.log('hash:', window.location.hash);
+        
         // Check for public login: /login/{code}
         const loginPathMatch = window.location.pathname.match(/\/login\/(\d+)/);
         const loginHashMatch = window.location.hash.match(/\/login\/(\d+)/);
@@ -56,12 +60,17 @@ function AppContent() {
         const ticketHashMatch = window.location.hash.match(/\/create-ticket\/(\d+)/);
         const ticketCode = ticketPathMatch?.[1] || ticketHashMatch?.[1];
         
+        console.log('loginCode:', loginCode);
+        console.log('ticketCode:', ticketCode);
+        
         if (loginCode && navigationRef.current) {
+          console.log('Navigating to PublicLogin with code:', loginCode);
           navigationRef.current.navigate('Auth', {
             screen: 'PublicLogin',
             params: { corporationCode: loginCode },
           });
         } else if (ticketCode && navigationRef.current) {
+          console.log('Navigating to PublicCreateTicket with code:', ticketCode);
           navigationRef.current.navigate('Auth', {
             screen: 'PublicCreateTicket',
             params: { corporationCode: ticketCode },
@@ -69,12 +78,20 @@ function AppContent() {
         }
       };
       
+      // Small delay to ensure navigation is ready
+      const timeoutId = setTimeout(() => {
+        checkUrl();
+      }, 100);
+      
       // Check on mount
       checkUrl();
       
       // Listen for hash changes
       window.addEventListener('hashchange', checkUrl);
-      return () => window.removeEventListener('hashchange', checkUrl);
+      return () => {
+        clearTimeout(timeoutId);
+        window.removeEventListener('hashchange', checkUrl);
+      };
     }
   }, [isAuthenticated, loading]);
 

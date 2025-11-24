@@ -1,11 +1,12 @@
-import React, { useState, useEffect } from 'react';
-import { View, StyleSheet, ScrollView, ActivityIndicator } from 'react-native';
-import { TextInput, Button, Text, Card } from 'react-native-paper';
+import React, { useState, useEffect, useRef } from 'react';
+import { View, StyleSheet, ScrollView, ActivityIndicator, Modal } from 'react-native';
+import { TextInput, Button, Text, Card, IconButton, Divider } from 'react-native-paper';
 import { useTranslation } from 'react-i18next';
 import { useTheme } from '../../contexts/ThemeContext';
 import axios from 'axios';
 import Toast from 'react-native-toast-message';
 import RichTextEditor from '../../components/RichTextEditor';
+import HtmlRenderer from '../../components/HtmlRenderer';
 
 // API Base URL sem autenticação
 const API_BASE_URL = 'http://172.22.229.33:8000/api/v1';
@@ -24,20 +25,41 @@ export default function PublicCreateTicketScreen({ route }: any) {
     corporationCode = pathMatch?.[1] || hashMatch?.[1];
   }
   
+  // Form data
   const [formData, setFormData] = useState({
     customer_name: '',
     customer_email: '',
     customer_phone: '',
+    category_id: null as number | null,
+    product_id: null as number | null,
     title: '',
     description: '',
   });
   
+  // Loading states
   const [loading, setLoading] = useState(false);
   const [loadingCorporation, setLoadingCorporation] = useState(true);
+  const [loadingCategories, setLoadingCategories] = useState(false);
+  const [loadingProducts, setLoadingProducts] = useState(false);
   const [corporation, setCorporation] = useState<any>(null);
+  const [categories, setCategories] = useState<any[]>([]);
+  const [products, setProducts] = useState<any[]>([]);
   const [errors, setErrors] = useState<any>({});
   const [showConfirmDialog, setShowConfirmDialog] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [showProductDescriptionModal, setShowProductDescriptionModal] = useState(false);
+  
+  // Dropdown states for category and product
+  const [categoryDropdownVisible, setCategoryDropdownVisible] = useState(false);
+  const [productDropdownVisible, setProductDropdownVisible] = useState(false);
+  
+  // Search states for category and product filtering
+  const [categorySearch, setCategorySearch] = useState('');
+  const [productSearch, setProductSearch] = useState('');
+  
+  // Refs for measuring dropdown position
+  const categoryInputRef = useRef<View>(null);
+  const productInputRef = useRef<View>(null);
 
   useEffect(() => {
     console.log('PublicCreateTicketScreen - corporationCode:', corporationCode);
@@ -56,6 +78,28 @@ export default function PublicCreateTicketScreen({ route }: any) {
     }
   }, [corporationCode]);
 
+  useEffect(() => {
+    if (formData.category_id && corporation) {
+      loadProducts(formData.category_id);
+    } else {
+      setProducts([]);
+      setFormData(prev => ({ ...prev, product_id: null, description: '' }));
+      setProductSearch('');
+    }
+  }, [formData.category_id, corporation]);
+
+  useEffect(() => {
+    if (formData.product_id) {
+      const product = products.find(p => p.id === formData.product_id);
+      if (product && product.template) {
+        setFormData(prev => ({ 
+          ...prev, 
+          description: product.template
+        }));
+      }
+    }
+  }, [formData.product_id, products]);
+
   const loadCorporation = async () => {
     try {
       setLoadingCorporation(true);
@@ -69,10 +113,13 @@ export default function PublicCreateTicketScreen({ route }: any) {
       if (response.data && response.data.corporation) {
         setCorporation(response.data.corporation);
         console.log('Corporation loaded:', response.data.corporation);
+        // Carregar categorias após carregar corporação
+        loadCategories();
       } else if (response.data) {
         // Fallback caso o formato seja diferente
         setCorporation(response.data);
         console.log('Corporation loaded (fallback):', response.data);
+        loadCategories();
       } else {
         throw new Error('Resposta vazia do servidor');
       }
@@ -91,8 +138,44 @@ export default function PublicCreateTicketScreen({ route }: any) {
         text1: t('common.error'),
         text2: errorMessage,
       });
-    } finally {
       setLoadingCorporation(false);
+    }
+  };
+
+  const loadCategories = async () => {
+    try {
+      setLoadingCategories(true);
+      const response = await axios.get(`${API_BASE_URL}/public/tickets/product-categories/${corporationCode}/`);
+      console.log('Categories response:', response.data);
+      setCategories(response.data.filter((c: any) => c.is_active));
+    } catch (error: any) {
+      console.error('Error loading categories:', error);
+      Toast.show({
+        type: 'error',
+        text1: t('common.error'),
+        text2: error.response?.data?.error || t('common.errorLoadingData'),
+      });
+    } finally {
+      setLoadingCategories(false);
+      setLoadingCorporation(false);
+    }
+  };
+
+  const loadProducts = async (categoryId: number) => {
+    try {
+      setLoadingProducts(true);
+      const response = await axios.get(`${API_BASE_URL}/public/tickets/products/${corporationCode}/?category=${categoryId}`);
+      console.log('Products response:', response.data);
+      setProducts(response.data.filter((p: any) => p.is_active));
+    } catch (error: any) {
+      console.error('Error loading products:', error);
+      Toast.show({
+        type: 'error',
+        text1: t('common.error'),
+        text2: error.response?.data?.error || t('common.errorLoadingData'),
+      });
+    } finally {
+      setLoadingProducts(false);
     }
   };
 
@@ -129,6 +212,20 @@ export default function PublicCreateTicketScreen({ route }: any) {
     const textContent = html.replace(/<[^>]*>/g, '').replace(/&nbsp;/g, ' ').trim();
     return textContent.length > 0;
   };
+
+  // Filter categories based on search
+  const filteredCategories = categorySearch
+    ? categories.filter((category) =>
+        category.name.toLowerCase().includes(categorySearch.toLowerCase())
+      )
+    : categories;
+
+  // Filter products based on search
+  const filteredProducts = productSearch
+    ? products.filter((product) =>
+        product.name.toLowerCase().includes(productSearch.toLowerCase())
+      )
+    : products;
 
   const validateForm = () => {
     const newErrors: any = {};
@@ -173,6 +270,11 @@ export default function PublicCreateTicketScreen({ route }: any) {
         description: formData.description,
       };
 
+      // Se tiver produto selecionado, enviar
+      if (formData.product_id) {
+        payload.product_id = formData.product_id;
+      }
+
       const response = await axios.post(
         `${API_BASE_URL}/public/tickets/create/${corporationCode}/`,
         payload,
@@ -196,10 +298,14 @@ export default function PublicCreateTicketScreen({ route }: any) {
         customer_name: '',
         customer_email: '',
         customer_phone: '',
+        category_id: null,
+        product_id: null,
         title: '',
         description: '',
       });
       setErrors({});
+      setCategorySearch('');
+      setProductSearch('');
     } catch (error: any) {
       console.error('Error creating ticket:', error);
       Toast.show({
@@ -213,7 +319,10 @@ export default function PublicCreateTicketScreen({ route }: any) {
     }
   };
 
-  if (loadingCorporation) {
+  const selectedCategory = categories.find(c => c.id === formData.category_id);
+  const selectedProduct = products.find(p => p.id === formData.product_id);
+
+  if (loadingCorporation || loadingCategories) {
     return (
       <View style={[styles.container, styles.centerContent, { backgroundColor: colors.background }]}>
         <ActivityIndicator size="large" color={colors.primary} />
@@ -224,7 +333,7 @@ export default function PublicCreateTicketScreen({ route }: any) {
     );
   }
 
-  if (!corporation && !loadingCorporation) {
+  if (!corporation && !loadingCorporation && !loadingCategories) {
     return (
       <View style={[styles.container, styles.centerContent, { backgroundColor: colors.background }]}>
         <Text style={[styles.errorText, { color: colors.error }]}>
@@ -240,7 +349,10 @@ export default function PublicCreateTicketScreen({ route }: any) {
   }
 
   return (
-    <ScrollView style={[styles.container, { backgroundColor: colors.background }]}>
+    <ScrollView 
+      style={[styles.container, { backgroundColor: colors.background }]}
+      contentContainerStyle={styles.content}
+    >
       <Card style={[styles.headerCard, { backgroundColor: colors.surface }]}>
         <Card.Content>
           <Text variant="headlineSmall" style={{ color: colors.text, marginBottom: 8 }}>
@@ -252,96 +364,345 @@ export default function PublicCreateTicketScreen({ route }: any) {
         </Card.Content>
       </Card>
 
-      <View style={styles.form}>
+      <Divider style={styles.divider} />
+
+      {/* Customer Information Section */}
+      <Text variant="titleMedium" style={[styles.sectionTitle, { color: colors.text }]}>
+        {t('tickets.customerInfo')}
+      </Text>
+      
+      <TextInput
+        label={t('tickets.customerName') + ' *'}
+        value={formData.customer_name}
+        onChangeText={(text) => {
+          setFormData({ ...formData, customer_name: text });
+          setErrors({ ...errors, customer_name: undefined });
+        }}
+        mode="outlined"
+        style={styles.input}
+        error={!!errors.customer_name}
+        theme={{ colors: { primary: colors.primary } }}
+      />
+      {errors.customer_name && (
+        <Text style={[styles.errorText, { color: colors.error }]}>{errors.customer_name}</Text>
+      )}
+      
+      <TextInput
+        label={t('tickets.customerEmail') + ' *'}
+        value={formData.customer_email}
+        onChangeText={(text) => {
+          setFormData({ ...formData, customer_email: text });
+          setErrors({ ...errors, customer_email: undefined });
+        }}
+        mode="outlined"
+        style={styles.input}
+        keyboardType="email-address"
+        autoCapitalize="none"
+        error={!!errors.customer_email}
+        theme={{ colors: { primary: colors.primary } }}
+      />
+      {errors.customer_email && (
+        <Text style={[styles.errorText, { color: colors.error }]}>{errors.customer_email}</Text>
+      )}
+      
+      <TextInput
+        label={t('tickets.customerPhone')}
+        value={formData.customer_phone}
+        onChangeText={(text) => {
+          setFormData({ ...formData, customer_phone: text });
+        }}
+        mode="outlined"
+        style={styles.input}
+        keyboardType="phone-pad"
+        theme={{ colors: { primary: colors.primary } }}
+      />
+
+      <Divider style={styles.divider} />
+
+      {/* Category and Product Selection */}
+      <Text variant="titleMedium" style={[styles.sectionTitle, { color: colors.text }]}>
+        {t('tickets.productSelection')}
+      </Text>
+
+      {/* Category Dropdown */}
+      <View ref={categoryInputRef} style={styles.dropdownContainer}>
         <TextInput
-          label={t('tickets.customerName', 'Nome Completo')}
-          value={formData.customer_name}
-          onChangeText={(text) => {
-            setFormData({ ...formData, customer_name: text });
-            setErrors({ ...errors, customer_name: undefined });
-          }}
+          label={t('tickets.selectCategory')}
+          value={selectedCategory ? selectedCategory.name : ''}
           mode="outlined"
           style={styles.input}
-          error={!!errors.customer_name}
+          editable={false}
+          right={
+            selectedCategory ? (
+              <TextInput.Icon
+                icon="close"
+                onPress={() => {
+                  setFormData({ ...formData, category_id: null, product_id: null, description: '' });
+                  setCategorySearch('');
+                  setProductSearch('');
+                }}
+              />
+            ) : (
+              <TextInput.Icon
+                icon="chevron-down"
+                onPress={() => setCategoryDropdownVisible(!categoryDropdownVisible)}
+              />
+            )
+          }
+          onPressIn={() => setCategoryDropdownVisible(!categoryDropdownVisible)}
           theme={{ colors: { primary: colors.primary } }}
         />
-        {errors.customer_name && (
-          <Text style={[styles.errorText, { color: colors.error }]}>{errors.customer_name}</Text>
+        
+        {categoryDropdownVisible && (
+          <View style={[styles.dropdownMenu, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+            <View style={styles.dropdownSearchContainer}>
+              <TextInput
+                placeholder={t('common.search')}
+                value={categorySearch}
+                onChangeText={setCategorySearch}
+                mode="flat"
+                style={styles.dropdownSearch}
+                right={
+                  categorySearch ? (
+                    <TextInput.Icon
+                      icon="close"
+                      onPress={() => setCategorySearch('')}
+                    />
+                  ) : undefined
+                }
+                theme={{ colors: { primary: colors.primary } }}
+                autoFocus
+              />
+            </View>
+            <ScrollView style={styles.dropdownList} nestedScrollEnabled>
+              <Button
+                mode="text"
+                onPress={() => {
+                  setFormData({ ...formData, category_id: null, product_id: null, description: '' });
+                  setCategoryDropdownVisible(false);
+                  setCategorySearch('');
+                  setProductSearch('');
+                }}
+                style={styles.dropdownItem}
+                textColor={colors.text}
+              >
+                {t('common.none')}
+              </Button>
+              {filteredCategories.map((category) => (
+                <Button
+                  key={category.id}
+                  mode="text"
+                  onPress={() => {
+                    setFormData({ ...formData, category_id: category.id, product_id: null, description: '' });
+                    setCategoryDropdownVisible(false);
+                    setCategorySearch('');
+                    setProductSearch('');
+                  }}
+                  style={styles.dropdownItem}
+                  textColor={colors.text}
+                >
+                  {category.name}
+                </Button>
+              ))}
+            </ScrollView>
+          </View>
         )}
-
-        <TextInput
-          label={t('tickets.customerEmail', 'Email')}
-          value={formData.customer_email}
-          onChangeText={(text) => {
-            setFormData({ ...formData, customer_email: text });
-            setErrors({ ...errors, customer_email: undefined });
-          }}
-          mode="outlined"
-          style={styles.input}
-          keyboardType="email-address"
-          autoCapitalize="none"
-          error={!!errors.customer_email}
-          theme={{ colors: { primary: colors.primary } }}
-        />
-        {errors.customer_email && (
-          <Text style={[styles.errorText, { color: colors.error }]}>{errors.customer_email}</Text>
-        )}
-
-        <TextInput
-          label={t('tickets.customerPhone', 'Telefone')}
-          value={formData.customer_phone}
-          onChangeText={(text) => {
-            setFormData({ ...formData, customer_phone: text });
-          }}
-          mode="outlined"
-          style={styles.input}
-          keyboardType="phone-pad"
-          theme={{ colors: { primary: colors.primary } }}
-        />
-
-        <TextInput
-          label={t('tickets.title', 'Título')}
-          value={formData.title}
-          onChangeText={(text) => {
-            setFormData({ ...formData, title: text });
-            setErrors({ ...errors, title: undefined });
-          }}
-          mode="outlined"
-          style={styles.input}
-          error={!!errors.title}
-          theme={{ colors: { primary: colors.primary } }}
-        />
-        {errors.title && (
-          <Text style={[styles.errorText, { color: colors.error }]}>{errors.title}</Text>
-        )}
-
-        <Text variant="bodyMedium" style={[styles.label, { color: colors.text, marginTop: 16, marginBottom: 8 }]}>
-          {t('tickets.description', 'Descrição')}
-        </Text>
-        <RichTextEditor
-          value={formData.description}
-          onChange={(html) => {
-            setFormData({ ...formData, description: html });
-            setErrors({ ...errors, description: undefined });
-          }}
-          placeholder={t('tickets.descriptionPlaceholder', 'Descreva seu problema ou solicitação...')}
-          onFileUpload={handleFileUpload}
-        />
-        {errors.description && (
-          <Text style={[styles.errorText, { color: colors.error }]}>{errors.description}</Text>
-        )}
-
-        <Button
-          mode="contained"
-          onPress={handleSubmit}
-          loading={submitting}
-          disabled={submitting}
-          style={[styles.submitButton, { backgroundColor: colors.primary }]}
-          labelStyle={{ color: '#FFFFFF' }}
-        >
-          {t('tickets.createTicket', 'Criar Ticket')}
-        </Button>
       </View>
+
+      {/* Product Dropdown */}
+      {formData.category_id && (
+        <View ref={productInputRef} style={[styles.dropdownContainer, styles.secondDropdown]}>
+          <View style={styles.productInputContainer}>
+            <TextInput
+              label={t('tickets.selectProduct')}
+              value={selectedProduct ? selectedProduct.name : ''}
+              mode="outlined"
+              style={[styles.input, styles.productInput]}
+              editable={false}
+              disabled={loadingProducts}
+              right={
+                selectedProduct ? (
+                  <TextInput.Icon
+                    icon="close"
+                    onPress={() => {
+                      setFormData({ ...formData, product_id: null, description: '' });
+                      setProductSearch('');
+                    }}
+                  />
+                ) : (
+                  <TextInput.Icon
+                    icon="chevron-down"
+                    onPress={() => setProductDropdownVisible(!productDropdownVisible)}
+                  />
+                )
+              }
+              onPressIn={() => setProductDropdownVisible(!productDropdownVisible)}
+              theme={{ colors: { primary: colors.primary } }}
+            />
+            {selectedProduct && (
+              <IconButton
+                icon="help-circle"
+                size={24}
+                iconColor={colors.primary}
+                onPress={() => setShowProductDescriptionModal(true)}
+                style={styles.helpButton}
+              />
+            )}
+          </View>
+          
+          {productDropdownVisible && (
+            <View style={[styles.dropdownMenu, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+              <View style={styles.dropdownSearchContainer}>
+                <TextInput
+                  placeholder={t('common.search')}
+                  value={productSearch}
+                  onChangeText={setProductSearch}
+                  mode="flat"
+                  style={styles.dropdownSearch}
+                  right={
+                    productSearch ? (
+                      <TextInput.Icon
+                        icon="close"
+                        onPress={() => setProductSearch('')}
+                      />
+                    ) : undefined
+                  }
+                  theme={{ colors: { primary: colors.primary } }}
+                  autoFocus
+                />
+              </View>
+              <ScrollView style={styles.dropdownList} nestedScrollEnabled>
+                <Button
+                  mode="text"
+                  onPress={() => {
+                    setFormData({ ...formData, product_id: null, description: '' });
+                    setProductDropdownVisible(false);
+                    setProductSearch('');
+                  }}
+                  style={styles.dropdownItem}
+                  textColor={colors.text}
+                >
+                  {t('common.none')}
+                </Button>
+                {filteredProducts.map((product) => (
+                  <Button
+                    key={product.id}
+                    mode="text"
+                    onPress={() => {
+                      setFormData({ ...formData, product_id: product.id });
+                      setProductDropdownVisible(false);
+                      setProductSearch('');
+                    }}
+                    style={styles.dropdownItem}
+                    textColor={colors.text}
+                  >
+                    {product.name}
+                  </Button>
+                ))}
+              </ScrollView>
+            </View>
+          )}
+        </View>
+      )}
+
+      <Divider style={styles.divider} />
+
+      {/* Ticket Details */}
+      <Text variant="titleMedium" style={[styles.sectionTitle, { color: colors.text }]}>
+        {t('tickets.ticketDetails')}
+      </Text>
+
+      <TextInput
+        label={t('tickets.title') + ' *'}
+        value={formData.title}
+        onChangeText={(text) => {
+          setFormData({ ...formData, title: text });
+          setErrors({ ...errors, title: undefined });
+        }}
+        mode="outlined"
+        style={styles.input}
+        error={!!errors.title}
+        theme={{ colors: { primary: colors.primary } }}
+      />
+      {errors.title && (
+        <Text style={[styles.errorText, { color: colors.error }]}>{errors.title}</Text>
+      )}
+      
+      <Text variant="bodyMedium" style={[styles.label, { color: colors.text, marginTop: 16, marginBottom: 8 }]}>
+        {t('tickets.description') + ' *'}
+      </Text>
+      <RichTextEditor
+        value={formData.description}
+        onChange={(html) => {
+          setFormData({ ...formData, description: html });
+          setErrors({ ...errors, description: undefined });
+        }}
+        placeholder={t('tickets.productTemplatePlaceholder', 'Selecione um produto para preencher o template...')}
+        onFileUpload={handleFileUpload}
+        disabled={!formData.product_id}
+      />
+      {errors.description && (
+        <Text style={[styles.errorText, { color: colors.error }]}>{errors.description}</Text>
+      )}
+      {!formData.product_id && (
+        <Text variant="bodySmall" style={{ color: colors.textSecondary, marginTop: 8, fontStyle: 'italic' }}>
+          {t('tickets.selectProductFirst', 'Selecione um produto para preencher a descrição')}
+        </Text>
+      )}
+
+      <Button
+        mode="contained"
+        onPress={handleSubmit}
+        loading={submitting}
+        disabled={submitting}
+        style={[styles.submitButton, { backgroundColor: colors.primary }]}
+        labelStyle={{ color: '#FFFFFF' }}
+      >
+        {t('tickets.createTicket', 'Criar Ticket')}
+      </Button>
+
+      {/* Product Description Modal */}
+      <Modal
+        animationType="slide"
+        transparent={true}
+        visible={showProductDescriptionModal}
+        onRequestClose={() => setShowProductDescriptionModal(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={[styles.modalContainer, { backgroundColor: colors.background }]}>
+            <View style={[styles.modalHeader, { borderBottomColor: colors.border }]}>
+              <Text variant="titleLarge" style={{ color: colors.text }}>
+                {selectedProduct?.name || t('tickets.productDescription')}
+              </Text>
+              <IconButton
+                icon="close"
+                size={24}
+                onPress={() => setShowProductDescriptionModal(false)}
+                color={colors.text}
+              />
+            </View>
+            <ScrollView style={styles.modalBody}>
+              {selectedProduct?.description ? (
+                <HtmlRenderer html={selectedProduct.description} />
+              ) : (
+                <Text style={{ color: colors.textSecondary }}>
+                  {t('tickets.noProductDescription')}
+                </Text>
+              )}
+            </ScrollView>
+            <View style={[styles.modalFooter, { borderTopColor: colors.border }]}>
+              <Button
+                mode="contained"
+                onPress={() => setShowProductDescriptionModal(false)}
+                style={{ backgroundColor: colors.primary }}
+                labelStyle={{ color: colors.onPrimary }}
+              >
+                {t('common.close')}
+              </Button>
+            </View>
+          </View>
+        </View>
+      </Modal>
 
       {/* Confirmação Dialog usando componente nativo para web */}
       {showConfirmDialog && (
@@ -383,6 +744,9 @@ const styles = StyleSheet.create({
     flex: 1,
     padding: 16,
   },
+  content: {
+    paddingBottom: 32,
+  },
   centerContent: {
     justifyContent: 'center',
     alignItems: 'center',
@@ -394,8 +758,12 @@ const styles = StyleSheet.create({
     marginBottom: 24,
     elevation: 2,
   },
-  form: {
-    marginBottom: 32,
+  divider: {
+    marginVertical: 16,
+  },
+  sectionTitle: {
+    marginBottom: 12,
+    marginTop: 8,
   },
   input: {
     marginBottom: 8,
@@ -411,6 +779,51 @@ const styles = StyleSheet.create({
   submitButton: {
     marginTop: 24,
     marginBottom: 16,
+  },
+  dropdownContainer: {
+    position: 'relative',
+    marginBottom: 8,
+    zIndex: 1,
+  },
+  secondDropdown: {
+    zIndex: 2,
+  },
+  dropdownMenu: {
+    position: 'absolute',
+    top: '100%',
+    left: 0,
+    right: 0,
+    marginTop: 4,
+    maxHeight: 300,
+    borderWidth: 1,
+    borderRadius: 4,
+    elevation: 5,
+    zIndex: 1000,
+  },
+  dropdownSearchContainer: {
+    padding: 8,
+    borderBottomWidth: 1,
+    borderBottomColor: '#e0e0e0',
+  },
+  dropdownSearch: {
+    backgroundColor: 'transparent',
+  },
+  dropdownList: {
+    maxHeight: 250,
+  },
+  dropdownItem: {
+    justifyContent: 'flex-start',
+  },
+  productInputContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  productInput: {
+    flex: 1,
+  },
+  helpButton: {
+    margin: 0,
   },
   modalOverlay: {
     position: 'absolute',
@@ -430,6 +843,30 @@ const styles = StyleSheet.create({
     maxWidth: 400,
     elevation: 5,
   },
+  modalContainer: {
+    width: '90%',
+    maxWidth: 600,
+    maxHeight: '80%',
+    borderRadius: 8,
+    elevation: 5,
+  },
+  modalHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    padding: 16,
+    borderBottomWidth: 1,
+  },
+  modalBody: {
+    padding: 16,
+    maxHeight: 400,
+  },
+  modalFooter: {
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+    padding: 16,
+    borderTopWidth: 1,
+  },
   modalButtons: {
     flexDirection: 'row',
     justifyContent: 'flex-end',
@@ -439,4 +876,3 @@ const styles = StyleSheet.create({
     minWidth: 100,
   },
 });
-
