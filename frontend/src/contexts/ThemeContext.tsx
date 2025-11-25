@@ -8,6 +8,7 @@ interface ThemeContextType {
   theme: AppTheme;
   toggleTheme: () => void;
   setTheme: (dark: boolean) => Promise<void>;
+  setIsDark: (isDark: boolean) => void;
   colors: typeof lightTheme.custom;
 }
 
@@ -70,7 +71,7 @@ export const ThemeProvider: React.FC<ThemeProviderProps> = ({ children, initialT
   const colors = theme.custom;
 
   return (
-    <ThemeContext.Provider value={{ isDark, theme, toggleTheme, setTheme, colors }}>
+    <ThemeContext.Provider value={{ isDark, theme, toggleTheme, setTheme, setIsDark, colors }}>
       {children}
     </ThemeContext.Provider>
   );
