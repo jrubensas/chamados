@@ -389,12 +389,10 @@ class TicketViewSet(viewsets.ModelViewSet):
             
             # Change status to in_progress if ticket is open
             old_status = ticket.status
-            # TicketStatus.OPEN is a TextChoices member, we need to compare with the value
-            # Check if status is 'open' (the actual string value)
-            is_open = (str(ticket.status) == 'open' or ticket.status == 'open')
             
-            if is_open:
-                ticket.status = 'in_progress'  # Direct string assignment
+            # Simple check: if status is 'open', change to 'in_progress'
+            if ticket.status == 'open':
+                ticket.status = 'in_progress'
                 # Create history entry for automatic status change
                 from .models import TicketHistory
                 TicketHistory.objects.create(
@@ -406,24 +404,19 @@ class TicketViewSet(viewsets.ModelViewSet):
                     new_value='in_progress'
                 )
             
-            # Save ticket with all updates
+            # Prepare update fields
             update_fields = []
-            needs_save = False
-            
             if ticket.first_response_at:
                 update_fields.append('first_response_at')
-                needs_save = True
-            
             if ticket.status != old_status:
                 update_fields.append('status')
-                needs_save = True
             
-            # Always save if something changed
-            if needs_save:
-                if update_fields:
-                    ticket.save(update_fields=update_fields)
-                else:
-                    ticket.save()
+            # Save ticket if there are changes
+            if update_fields:
+                ticket.save(update_fields=update_fields)
+            elif ticket.first_response_at or ticket.status != old_status:
+                # Force save if changes were made
+                ticket.save()
             
             create_audit_log(
                 user=request.user,
