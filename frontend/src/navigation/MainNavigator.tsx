@@ -127,8 +127,8 @@ export default function MainNavigator() {
 
   return (
     <Tab.Navigator
-      screenOptions={({ route }) => ({
-        tabBarIcon: ({ focused, color, size }) => {
+      screenOptions={{
+        tabBarIcon: ({ focused, color, size, route }) => {
           let iconName: string;
 
           if (route.name === 'Tickets') {
@@ -145,32 +145,58 @@ export default function MainNavigator() {
 
           return <Icon name={iconName} size={size} color={color} />;
         },
-        tabBarLabel: () => {
-          if (route.name === 'Tickets') return t('tickets.title');
-          if (route.name === 'Knowledge') return t('knowledge.title');
-          if (route.name === 'Admin') return t('admin.adminPanel');
-          if (route.name === 'Profile') return t('profile.settings');
-          return route.name;
-        },
         tabBarActiveTintColor: colors.primary,
         tabBarInactiveTintColor: colors.textSecondary,
+        tabBarLabelStyle: {
+          fontSize: 12,
+          fontWeight: '500',
+          marginTop: -4,
+          marginBottom: 4,
+        },
+        tabBarIconStyle: {
+          marginTop: 4,
+        },
         tabBarStyle: {
           backgroundColor: colors.surface,
           borderTopColor: colors.border,
+          height: 60,
+          paddingBottom: 8,
+          paddingTop: 8,
         },
         headerShown: false,
-      })}
+      }}
     >
-      <Tab.Screen name="Tickets" component={TicketsStack} />
-      <Tab.Screen name="Knowledge" component={KnowledgeStack} />
+      <Tab.Screen 
+        name="Tickets" 
+        component={TicketsStack}
+        options={{
+          tabBarLabel: t('tickets.title'),
+        }}
+      />
+      <Tab.Screen 
+        name="Knowledge" 
+        component={KnowledgeStack}
+        options={{
+          tabBarLabel: t('knowledge.title'),
+        }}
+      />
       {isAdmin && (
         <Tab.Screen 
           name="Admin" 
-          component={AdminStack} 
-          options={{ title: t('admin.adminPanel') }}
+          component={AdminStack}
+          options={{
+            tabBarLabel: t('admin.adminPanel'),
+            title: t('admin.adminPanel'),
+          }}
         />
       )}
-      <Tab.Screen name="Profile" component={ProfileStack} />
+      <Tab.Screen 
+        name="Profile" 
+        component={ProfileStack}
+        options={{
+          tabBarLabel: t('profile.settings'),
+        }}
+      />
     </Tab.Navigator>
   );
 }
