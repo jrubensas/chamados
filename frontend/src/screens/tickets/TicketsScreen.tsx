@@ -86,60 +86,70 @@ export default function TicketsScreen({ navigation }: any) {
   const loadTickets = useCallback(async () => {
     try {
       setLoading(true);
-      // Construir parâmetros de filtro
-      const params: any = {};
       
-      // Filtro por status
-      const statusFilter = [];
-      if (filters.statuses.open) statusFilter.push('open');
-      if (filters.statuses.in_progress) statusFilter.push('in_progress');
-      if (filters.statuses.closed) statusFilter.push('closed');
+      // Buscar TODOS os tickets primeiro (sem filtros no backend para ter controle total no frontend)
+      const response = await api.get('/tickets/');
+      const allTicketsData = response.data.results || response.data;
+      setAllTickets(allTicketsData);
       
-      if (statusFilter.length > 0) {
-        params.status = statusFilter.join(',');
-      }
-      
-      // Filtro por prioridade
-      const priorityFilter = [];
-      if (filters.priorities.low) priorityFilter.push('low');
-      if (filters.priorities.medium) priorityFilter.push('medium');
-      if (filters.priorities.high) priorityFilter.push('high');
-      if (filters.priorities.urgent) priorityFilter.push('urgent');
-      
-      if (priorityFilter.length > 0 && priorityFilter.length < 4) {
-        params.priority = priorityFilter.join(',');
-      }
-      
-      const response = await api.get('/tickets/', { params });
-      const ticketsData = response.data.results || response.data;
-      setAllTickets(ticketsData);
-      
-      // Aplicar filtro por fila (filtro local)
-      let filtered = ticketsData;
-      
-      // Se nenhuma fila estiver selecionada, não mostrar nenhum ticket (exceto se admin vendo todos)
-      if (filters.queueIds.length === 0 && queues.length > 0 && !isAdmin) {
-        filtered = [];
-      } else if (filters.queueIds.length > 0 && filters.queueIds.length < queues.length) {
-        // Filtrar apenas se nem todas as filas estiverem selecionadas
-        filtered = ticketsData.filter((ticket: any) => {
-          if (!ticket.queues || ticket.queues.length === 0) {
-            // Tickets sem fila: mostrar apenas se admin
-            return isAdmin;
-          }
-          // Verificar se alguma fila do ticket está nas filas selecionadas
-          return ticket.queues.some((queue: any) => {
-            if (typeof queue === 'string') {
-              // Formato antigo: array de strings (nome)
-              const queueObj = queues.find(q => q.name === queue);
-              return queueObj && filters.queueIds.includes(queueObj.id);
+        // Aplicar filtros locais com OR entre diferentes tipos de filtros
+        let filtered = allTicketsData.filter((ticket: any) => {
+          // Verificar se o ticket atende QUALQUER um dos critérios selecionados (OR)
+          
+          // Filtro por status (OR dentro do grupo de status)
+          const statusMatches = 
+            (filters.statuses.open && ticket.status === 'open') ||
+            (filters.statuses.in_progress && ticket.status === 'in_progress') ||
+            (filters.statuses.closed && ticket.status === 'closed');
+          
+          // Filtro por prioridade (OR dentro do grupo de prioridade)
+          const priorityMatches = 
+            (filters.priorities.low && ticket.priority === 'low') ||
+            (filters.priorities.medium && ticket.priority === 'medium') ||
+            (filters.priorities.high && ticket.priority === 'high') ||
+            (filters.priorities.urgent && ticket.priority === 'urgent');
+          
+          // Filtro por fila (OR dentro do grupo de filas)
+          let queueMatches = false;
+          if (filters.queueIds.length === 0 && queues.length > 0 && !isAdmin) {
+            // Se nenhuma fila selecionada e não é admin, não mostrar
+            queueMatches = false;
+          } else if (filters.queueIds.length === 0) {
+            // Se nenhuma fila selecionada mas é admin, considerar match
+            queueMatches = isAdmin;
+          } else if (filters.queueIds.length === queues.length) {
+            // Se todas as filas selecionadas, match para todos
+            queueMatches = true;
+          } else {
+            // Verificar se ticket está em alguma das filas selecionadas
+            if (!ticket.queues || ticket.queues.length === 0) {
+              queueMatches = isAdmin;
             } else {
-              // Formato novo: array de objetos {id, name}
-              return queue && queue.id && filters.queueIds.includes(queue.id);
+              queueMatches = ticket.queues.some((queue: any) => {
+                if (typeof queue === 'string') {
+                  const queueObj = queues.find(q => q.name === queue);
+                  return queueObj && filters.queueIds.includes(queueObj.id);
+                } else {
+                  return queue && queue.id && filters.queueIds.includes(queue.id);
+                }
+              });
             }
-          });
+          }
+          
+          // Verificar se há filtros selecionados
+          const hasAnyStatusFilter = filters.statuses.open || filters.statuses.in_progress || filters.statuses.closed;
+          const hasAnyPriorityFilter = filters.priorities.low || filters.priorities.medium || filters.priorities.high || filters.priorities.urgent;
+          const hasAnyQueueFilter = filters.queueIds.length > 0 || (queues.length === 0 && isAdmin);
+          
+          // Se nenhum filtro está selecionado, não mostrar nada
+          if (!hasAnyStatusFilter && !hasAnyPriorityFilter && !hasAnyQueueFilter) {
+            return false;
+          }
+          
+          // Aplicar OR entre os diferentes tipos de filtros
+          // O ticket deve atender pelo menos UM dos critérios selecionados
+          return statusMatches || priorityMatches || queueMatches;
         });
-      }
       
       setTickets(filtered);
     } catch (error) {

@@ -69,6 +69,10 @@ class TicketViewSet(viewsets.ModelViewSet):
                     models.Q(assigned_to=user) | models.Q(assigned_to__isnull=True)
                 )
         
+        # Aplicar filtros com OR (se múltiplos valores, usar OR dentro de cada campo)
+        # O DjangoFilterBackend já faz isso automaticamente quando múltiplos valores são passados
+        # com vírgula, mas vamos garantir que funcione corretamente
+        
         return queryset
     
     def perform_create(self, serializer):
@@ -384,7 +388,9 @@ class TicketViewSet(viewsets.ModelViewSet):
                 ticket.first_response_at = timezone.now()
             
             # Change status to in_progress if ticket is open
-            if ticket.status == TicketStatus.OPEN:
+            # Refresh ticket from DB to get current status
+            ticket.refresh_from_db()
+            if ticket.status == TicketStatus.OPEN or ticket.status == 'open':
                 ticket.status = TicketStatus.IN_PROGRESS
                 # Create history entry for automatic status change
                 from .models import TicketHistory
@@ -393,11 +399,11 @@ class TicketViewSet(viewsets.ModelViewSet):
                     user=request.user,
                     action='Status automatically changed from open to in_progress when comment was added',
                     field='status',
-                    old_value=TicketStatus.OPEN,
+                    old_value=ticket.status if ticket.status == TicketStatus.OPEN else 'open',
                     new_value=TicketStatus.IN_PROGRESS
                 )
             
-            ticket.save()
+            ticket.save(update_fields=['status', 'first_response_at'] if ticket.first_response_at else ['first_response_at'])
             
             create_audit_log(
                 user=request.user,
