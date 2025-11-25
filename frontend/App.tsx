@@ -63,9 +63,14 @@ if (typeof __DEV__ !== 'undefined' && __DEV__) {
 const Stack = createStackNavigator();
 
 function AppContent() {
-  const { isAuthenticated, loading } = useAuth();
+  const { isAuthenticated, loading, user } = useAuth();
   const { theme } = useTheme();
   const navigationRef = React.useRef<any>(null);
+  
+  // Debug: log authentication state
+  React.useEffect(() => {
+    console.log('Auth state changed:', { isAuthenticated, loading, hasUser: !!user });
+  }, [isAuthenticated, loading, user]);
   
   // Aplicar parâmetros de idioma e tema da URL ao inicializar
   useEffect(() => {

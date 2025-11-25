@@ -58,19 +58,25 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const login = async (email: string, password: string, corporationCode: number) => {
-    const response = await api.post('/auth/login/', {
-      email,
-      password,
-      corporation_code: corporationCode,
-    });
-    
-    const { user: userData, tokens, corporation } = response.data;
-    
-    await AsyncStorage.setItem('access_token', tokens.access);
-    await AsyncStorage.setItem('refresh_token', tokens.refresh);
-    await AsyncStorage.setItem('corporation_code', corporation.code.toString());
-    
-    setUser(userData);
+    try {
+      const response = await api.post('/auth/login/', {
+        email,
+        password,
+        corporation_code: corporationCode,
+      });
+      
+      const { user: userData, tokens, corporation } = response.data;
+      
+      await AsyncStorage.setItem('access_token', tokens.access);
+      await AsyncStorage.setItem('refresh_token', tokens.refresh);
+      await AsyncStorage.setItem('corporation_code', corporation.code.toString());
+      
+      setUser(userData);
+      console.log('Login successful, user set:', userData);
+    } catch (error: any) {
+      console.error('Login error:', error);
+      throw error;
+    }
   };
 
   const logout = async () => {
