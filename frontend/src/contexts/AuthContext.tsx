@@ -121,18 +121,28 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
+  const value = {
+    user,
+    isAuthenticated: !!user,
+    loading,
+    login,
+    logout,
+    register,
+    refreshUser,
+  };
+  
+  // Debug: log when auth state changes
+  useEffect(() => {
+    console.log('AuthContext state updated:', { 
+      hasUser: !!user, 
+      isAuthenticated: !!user, 
+      loading,
+      userId: user?.id 
+    });
+  }, [user, loading]);
+
   return (
-    <AuthContext.Provider
-      value={{
-        user,
-        isAuthenticated: !!user,
-        loading,
-        login,
-        logout,
-        register,
-        refreshUser,
-      }}
-    >
+    <AuthContext.Provider value={value}>
       {children}
     </AuthContext.Provider>
   );
