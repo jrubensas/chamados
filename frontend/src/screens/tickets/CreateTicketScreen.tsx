@@ -557,7 +557,7 @@ export default function CreateTicketScreen() {
       </Text>
 
       <TextInput
-        label={t('tickets.title') + ' *'}
+        label={t('tickets.ticketTitle') + ' *'}
         value={formData.title}
         onChangeText={(text) => setFormData({ ...formData, title: text })}
         mode="outlined"
