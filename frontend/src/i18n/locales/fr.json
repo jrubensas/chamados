@@ -74,6 +74,7 @@
     "errorUploadingFile": "Erreur lors du téléchargement du fichier",
     "ticketCreated": "Ticket créé avec succès",
     "open": "Ouvert",
+    "in_progress": "En cours",
     "inProgress": "En cours",
     "waiting": "En attente",
     "resolved": "Résolu",

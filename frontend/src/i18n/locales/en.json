@@ -74,6 +74,7 @@
     "errorUploadingFile": "Error uploading file",
     "ticketCreated": "Ticket created successfully",
     "open": "Open",
+    "in_progress": "In Progress",
     "inProgress": "In Progress",
     "waiting": "Waiting",
     "resolved": "Resolved",

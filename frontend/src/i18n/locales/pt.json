@@ -74,6 +74,7 @@
     "errorUploadingFile": "Erro ao fazer upload do arquivo",
     "ticketCreated": "Chamado criado com sucesso",
     "open": "Aberto",
+    "in_progress": "Em Progresso",
     "inProgress": "Em Progresso",
     "waiting": "Aguardando",
     "resolved": "Resolvido",
