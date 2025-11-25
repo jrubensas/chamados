@@ -75,7 +75,10 @@
     "ticketCreated": "Chamado criado com sucesso",
     "open": "Aberto",
     "inProgress": "Em Progresso",
+    "waiting": "Aguardando",
+    "resolved": "Resolvido",
     "closed": "Fechado",
+    "cancelled": "Cancelado",
     "low": "Baixa",
     "medium": "Média",
     "high": "Alta",
@@ -113,7 +116,8 @@
     "confirmCreatePublicTicket": "Deseja criar este ticket?",
     "descriptionPlaceholder": "Descreva seu problema ou solicitação...",
     "filters": "Filtros",
-    "noTicketsFound": "Nenhum ticket encontrado"
+    "noTicketsFound": "Nenhum ticket encontrado",
+    "article": "Artigo"
   },
   "knowledge": {
     "title": "Base de Conhecimento",

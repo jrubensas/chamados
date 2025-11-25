@@ -75,7 +75,10 @@
     "ticketCreated": "Ticket créé avec succès",
     "open": "Ouvert",
     "inProgress": "En cours",
+    "waiting": "En attente",
+    "resolved": "Résolu",
     "closed": "Fermé",
+    "cancelled": "Annulé",
     "low": "Faible",
     "medium": "Moyen",
     "high": "Élevé",
@@ -111,7 +114,10 @@
     "corporationNotFound": "Corporation introuvable",
     "ticketCreatedSuccess": "Ticket créé avec succès! Numéro: {ticketNumber}",
     "confirmCreatePublicTicket": "Voulez-vous créer ce ticket?",
-    "descriptionPlaceholder": "Décrivez votre problème ou demande..."
+    "descriptionPlaceholder": "Décrivez votre problème ou demande...",
+    "filters": "Filtres",
+    "noTicketsFound": "Aucun ticket trouvé",
+    "article": "Article"
   },
   "knowledge": {
     "title": "Base de connaissances",

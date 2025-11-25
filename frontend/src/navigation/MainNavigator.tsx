@@ -2,6 +2,7 @@ import React from 'react';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createStackNavigator } from '@react-navigation/stack';
 import Icon from 'react-native-vector-icons/MaterialCommunityIcons';
+import { useTranslation } from 'react-i18next';
 import { useTheme } from '../contexts/ThemeContext';
 import { useAuth } from '../hooks/useAuth';
 import TicketsScreen from '../screens/tickets/TicketsScreen';
@@ -31,6 +32,7 @@ const Stack = createStackNavigator();
 
 function TicketsStack() {
   const { colors } = useTheme();
+  const { t } = useTranslation();
   return (
     <Stack.Navigator
       screenOptions={{
@@ -39,15 +41,16 @@ function TicketsStack() {
         headerTitleStyle: { color: colors.text },
       }}
     >
-      <Stack.Screen name="TicketsList" component={TicketsScreen} options={{ title: 'Tickets' }} />
-      <Stack.Screen name="TicketDetail" component={TicketDetailScreen} options={{ title: 'Ticket Details' }} />
-      <Stack.Screen name="CreateTicket" component={CreateTicketScreen} options={{ title: 'Create Ticket' }} />
+      <Stack.Screen name="TicketsList" component={TicketsScreen} options={{ title: t('tickets.title') }} />
+      <Stack.Screen name="TicketDetail" component={TicketDetailScreen} options={{ title: t('tickets.ticketDetails') }} />
+      <Stack.Screen name="CreateTicket" component={CreateTicketScreen} options={{ title: t('tickets.create') }} />
     </Stack.Navigator>
   );
 }
 
 function KnowledgeStack() {
   const { colors } = useTheme();
+  const { t } = useTranslation();
   return (
     <Stack.Navigator
       screenOptions={{
@@ -56,14 +59,15 @@ function KnowledgeStack() {
         headerTitleStyle: { color: colors.text },
       }}
     >
-      <Stack.Screen name="KnowledgeList" component={KnowledgeScreen} options={{ title: 'Knowledge Base' }} />
-      <Stack.Screen name="KnowledgeDetail" component={KnowledgeDetailScreen} options={{ title: 'Article' }} />
+      <Stack.Screen name="KnowledgeList" component={KnowledgeScreen} options={{ title: t('knowledge.title') }} />
+      <Stack.Screen name="KnowledgeDetail" component={KnowledgeDetailScreen} options={{ title: t('tickets.article') }} />
     </Stack.Navigator>
   );
 }
 
 function AdminStack() {
   const { colors } = useTheme();
+  const { t } = useTranslation();
   return (
     <Stack.Navigator
       screenOptions={{
@@ -72,27 +76,28 @@ function AdminStack() {
         headerTitleStyle: { color: colors.text },
       }}
     >
-      <Stack.Screen name="AdminMain" component={AdminScreen} options={{ title: 'Admin Panel' }} />
-      <Stack.Screen name="Users" component={UsersScreen} options={{ title: 'Users' }} />
-      <Stack.Screen name="CreateUser" component={CreateUserScreen} options={{ title: 'User' }} />
-      <Stack.Screen name="Corporations" component={CorporationsScreen} options={{ title: 'Corporations' }} />
-      <Stack.Screen name="Tags" component={TagsScreen} options={{ title: 'Tags' }} />
-      <Stack.Screen name="CreateTag" component={CreateTagScreen} options={{ title: 'Tag' }} />
-      <Stack.Screen name="EditTag" component={CreateTagScreen} options={{ title: 'Edit Tag' }} />
-      <Stack.Screen name="Queues" component={QueuesScreen} options={{ title: 'Queues' }} />
-      <Stack.Screen name="CreateQueue" component={CreateQueueScreen} options={{ title: 'Queue' }} />
-      <Stack.Screen name="ProductCategories" component={ProductCategoriesScreen} options={{ title: 'Product Categories' }} />
-      <Stack.Screen name="CreateProductCategory" component={CreateProductCategoryScreen} options={{ title: 'Product Category' }} />
-      <Stack.Screen name="EditProductCategory" component={CreateProductCategoryScreen} options={{ title: 'Edit Product Category' }} />
-      <Stack.Screen name="Products" component={ProductsScreen} options={{ title: 'Products' }} />
-      <Stack.Screen name="CreateProduct" component={CreateProductScreen} options={{ title: 'Product' }} />
-      <Stack.Screen name="EditProduct" component={CreateProductScreen} options={{ title: 'Edit Product' }} />
+      <Stack.Screen name="AdminMain" component={AdminScreen} options={{ title: t('admin.adminPanel') }} />
+      <Stack.Screen name="Users" component={UsersScreen} options={{ title: t('admin.users') }} />
+      <Stack.Screen name="CreateUser" component={CreateUserScreen} options={{ title: t('admin.users') }} />
+      <Stack.Screen name="Corporations" component={CorporationsScreen} options={{ title: t('admin.corporations') }} />
+      <Stack.Screen name="Tags" component={TagsScreen} options={{ title: t('admin.tags') }} />
+      <Stack.Screen name="CreateTag" component={CreateTagScreen} options={{ title: t('admin.tags') }} />
+      <Stack.Screen name="EditTag" component={CreateTagScreen} options={{ title: t('admin.tags') }} />
+      <Stack.Screen name="Queues" component={QueuesScreen} options={{ title: t('admin.queues') }} />
+      <Stack.Screen name="CreateQueue" component={CreateQueueScreen} options={{ title: t('admin.queues') }} />
+      <Stack.Screen name="ProductCategories" component={ProductCategoriesScreen} options={{ title: t('admin.productCategories') }} />
+      <Stack.Screen name="CreateProductCategory" component={CreateProductCategoryScreen} options={{ title: t('admin.productCategory') }} />
+      <Stack.Screen name="EditProductCategory" component={CreateProductCategoryScreen} options={{ title: t('admin.productCategory') }} />
+      <Stack.Screen name="Products" component={ProductsScreen} options={{ title: t('admin.products') }} />
+      <Stack.Screen name="CreateProduct" component={CreateProductScreen} options={{ title: t('admin.products') }} />
+      <Stack.Screen name="EditProduct" component={CreateProductScreen} options={{ title: t('admin.products') }} />
     </Stack.Navigator>
   );
 }
 
 function ProfileStack() {
   const { colors } = useTheme();
+  const { t } = useTranslation();
   return (
     <Stack.Navigator
       screenOptions={{
@@ -101,10 +106,10 @@ function ProfileStack() {
         headerTitleStyle: { color: colors.text },
       }}
     >
-      <Stack.Screen name="ProfileMain" component={ProfileScreen} options={{ title: 'Profile' }} />
-      <Stack.Screen name="EditProfile" component={EditProfileScreen} options={{ title: 'Edit Profile' }} />
-      <Stack.Screen name="Settings" component={SettingsScreen} options={{ title: 'Settings' }} />
-      <Stack.Screen name="About" component={AboutScreen} options={{ title: 'About' }} />
+      <Stack.Screen name="ProfileMain" component={ProfileScreen} options={{ title: t('profile.settings') }} />
+      <Stack.Screen name="EditProfile" component={EditProfileScreen} options={{ title: t('profile.editProfile') }} />
+      <Stack.Screen name="Settings" component={SettingsScreen} options={{ title: t('profile.settings') }} />
+      <Stack.Screen name="About" component={AboutScreen} options={{ title: t('profile.about') }} />
       <Stack.Screen name="Admin" component={AdminStack} options={{ headerShown: false }} />
     </Stack.Navigator>
   );
@@ -113,6 +118,7 @@ function ProfileStack() {
 export default function MainNavigator() {
   const { colors, isDark } = useTheme();
   const { user } = useAuth();
+  const { t } = useTranslation();
   
   // Check if user is admin - either system admin or corporation admin
   const isSystemAdmin = user?.is_superuser || user?.is_staff;
@@ -139,6 +145,13 @@ export default function MainNavigator() {
 
           return <Icon name={iconName} size={size} color={color} />;
         },
+        tabBarLabel: () => {
+          if (route.name === 'Tickets') return t('tickets.title');
+          if (route.name === 'Knowledge') return t('knowledge.title');
+          if (route.name === 'Admin') return t('admin.adminPanel');
+          if (route.name === 'Profile') return t('profile.settings');
+          return route.name;
+        },
         tabBarActiveTintColor: colors.primary,
         tabBarInactiveTintColor: colors.textSecondary,
         tabBarStyle: {
@@ -154,7 +167,7 @@ export default function MainNavigator() {
         <Tab.Screen 
           name="Admin" 
           component={AdminStack} 
-          options={{ title: 'Admin' }}
+          options={{ title: t('admin.adminPanel') }}
         />
       )}
       <Tab.Screen name="Profile" component={ProfileStack} />
