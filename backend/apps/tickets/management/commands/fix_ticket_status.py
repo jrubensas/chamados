@@ -52,7 +52,7 @@ class Command(BaseCommand):
         updated_count = 0
         for ticket in tickets_with_comments:
             old_status = ticket.status
-            ticket.status = TicketStatus.IN_PROGRESS
+            ticket.status = 'in_progress'  # Direct string value
             ticket.save()
             
             # Criar entrada no histórico
@@ -61,8 +61,8 @@ class Command(BaseCommand):
                 user=None,  # Sistema
                 action='Status automaticamente corrigido de open para in_progress (ticket tinha comentários)',
                 field='status',
-                old_value=old_status,
-                new_value=TicketStatus.IN_PROGRESS
+                old_value=str(old_status),
+                new_value='in_progress'
             )
             
             updated_count += 1

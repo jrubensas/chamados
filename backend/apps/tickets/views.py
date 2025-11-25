@@ -389,14 +389,12 @@ class TicketViewSet(viewsets.ModelViewSet):
             
             # Change status to in_progress if ticket is open
             old_status = ticket.status
-            # Check if status is open - TicketStatus.OPEN is a tuple ('open', 'Aberto')
-            # So we compare with the first element or the string value
-            is_open = (ticket.status == 'open' or 
-                      ticket.status == TicketStatus.OPEN[0] or
-                      str(ticket.status) == 'open')
+            # TicketStatus.OPEN is a TextChoices member, we need to compare with the value
+            # Check if status is 'open' (the actual string value)
+            is_open = (str(ticket.status) == 'open' or ticket.status == 'open')
             
             if is_open:
-                ticket.status = TicketStatus.IN_PROGRESS[0]  # Use 'in_progress' string value
+                ticket.status = 'in_progress'  # Direct string assignment
                 # Create history entry for automatic status change
                 from .models import TicketHistory
                 TicketHistory.objects.create(
@@ -404,21 +402,28 @@ class TicketViewSet(viewsets.ModelViewSet):
                     user=request.user,
                     action='Status automatically changed from open to in_progress when comment was added',
                     field='status',
-                    old_value=old_status,
-                    new_value=TicketStatus.IN_PROGRESS[0]
+                    old_value=str(old_status),
+                    new_value='in_progress'
                 )
             
             # Save ticket with all updates
             update_fields = []
+            needs_save = False
+            
             if ticket.first_response_at:
                 update_fields.append('first_response_at')
+                needs_save = True
+            
             if ticket.status != old_status:
                 update_fields.append('status')
-            if update_fields:
-                ticket.save(update_fields=update_fields)
-            elif not update_fields and (ticket.first_response_at or ticket.status != old_status):
-                # Force save if something changed but update_fields list is empty
-                ticket.save()
+                needs_save = True
+            
+            # Always save if something changed
+            if needs_save:
+                if update_fields:
+                    ticket.save(update_fields=update_fields)
+                else:
+                    ticket.save()
             
             create_audit_log(
                 user=request.user,
