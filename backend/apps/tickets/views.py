@@ -395,12 +395,21 @@ class TicketViewSet(viewsets.ModelViewSet):
             # Change status to in_progress if ticket is open
             old_status = ticket.status
             
+            # Check if status is 'open' - handle both string and TextChoices comparison
+            # TicketStatus.OPEN is a TextChoices member, use .value to get the string value
+            from .models import TicketStatus
+            status_value = str(ticket.status) if hasattr(ticket.status, 'value') else ticket.status
+            
             # Simple check: if status is 'open', change to 'in_progress'
-            if ticket.status == 'open':
+            if status_value == 'open' or ticket.status == 'open':
+                import logging
+                logger = logging.getLogger(__name__)
+                logger.info(f"Changing ticket {ticket.ticket_number} status from {old_status} to in_progress")
+                
                 ticket.status = 'in_progress'
                 update_fields.append('status')
                 
-                # Create history entry for automatic status change (signal will also create one, but this is more specific)
+                # Create history entry for automatic status change
                 from .models import TicketHistory
                 TicketHistory.objects.create(
                     ticket=ticket,
