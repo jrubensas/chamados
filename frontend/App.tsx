@@ -26,6 +26,8 @@ const getUrlParams = () => {
 // Suprimir avisos de depreciação do React Native Web (opcional)
 if (typeof __DEV__ !== 'undefined' && __DEV__) {
   const originalWarn = console.warn;
+  const originalError = console.error;
+  
   console.warn = (...args: any[]) => {
     if (
       typeof args[0] === 'string' &&
@@ -43,6 +45,18 @@ if (typeof __DEV__ !== 'undefined' && __DEV__) {
       return; // Suprimir avisos específicos do React Native Web
     }
     originalWarn(...args);
+  };
+  
+  // Suprimir erros conhecidos do React Native Web
+  console.error = (...args: any[]) => {
+    if (
+      typeof args[0] === 'string' &&
+      (args[0].includes('Cannot record touch end without a touch start') ||
+       args[0].includes('favicon.ico'))
+    ) {
+      return; // Suprimir erros conhecidos do React Native Web
+    }
+    originalError(...args);
   };
 }
 
