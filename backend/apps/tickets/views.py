@@ -383,9 +383,14 @@ class TicketViewSet(viewsets.ModelViewSet):
                 user=request.user
             )
             
+            # Refresh ticket from DB to get current state
+            ticket.refresh_from_db()
+            
             # Update first response time if needed
+            update_fields = []
             if not ticket.first_response_at:
                 ticket.first_response_at = timezone.now()
+                update_fields.append('first_response_at')
             
             # Change status to in_progress if ticket is open
             old_status = ticket.status
@@ -393,7 +398,9 @@ class TicketViewSet(viewsets.ModelViewSet):
             # Simple check: if status is 'open', change to 'in_progress'
             if ticket.status == 'open':
                 ticket.status = 'in_progress'
-                # Create history entry for automatic status change
+                update_fields.append('status')
+                
+                # Create history entry for automatic status change (signal will also create one, but this is more specific)
                 from .models import TicketHistory
                 TicketHistory.objects.create(
                     ticket=ticket,
@@ -404,19 +411,9 @@ class TicketViewSet(viewsets.ModelViewSet):
                     new_value='in_progress'
                 )
             
-            # Prepare update fields
-            update_fields = []
-            if ticket.first_response_at:
-                update_fields.append('first_response_at')
-            if ticket.status != old_status:
-                update_fields.append('status')
-            
             # Save ticket if there are changes
             if update_fields:
                 ticket.save(update_fields=update_fields)
-            elif ticket.first_response_at or ticket.status != old_status:
-                # Force save if changes were made
-                ticket.save()
             
             create_audit_log(
                 user=request.user,
