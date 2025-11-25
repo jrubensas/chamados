@@ -150,11 +150,11 @@ export default function MainNavigator() {
         tabBarLabelStyle: {
           fontSize: 12,
           fontWeight: '500',
-          marginTop: -4,
+          marginTop: 2,
           marginBottom: 4,
         },
         tabBarIconStyle: {
-          marginTop: 4,
+          marginTop: 0,
         },
         tabBarStyle: {
           backgroundColor: colors.surface,
