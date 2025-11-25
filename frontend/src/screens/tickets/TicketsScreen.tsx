@@ -360,7 +360,7 @@ export default function TicketsScreen({ navigation }: any) {
               style={[styles.chip, { backgroundColor: colors.textSecondary }]}
               textStyle={{ color: '#FFFFFF' }}
             >
-              {item.queues[0]}
+              {typeof item.queues[0] === 'object' ? item.queues[0].name : item.queues[0]}
             </Chip>
           )}
         </View>
