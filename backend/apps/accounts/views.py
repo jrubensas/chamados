@@ -180,8 +180,26 @@ def login(request):
             refresh = RefreshToken.for_user(user)
             logger.info("Tokens generated")
             
+            # Serialize user data (with error handling)
+            try:
+                user_data = UserSerializer(user).data
+                logger.info("User data serialized successfully")
+            except Exception as serialization_error:
+                logger.error(f"Error serializing user data: {serialization_error}", exc_info=True)
+                # Fallback: return basic user data
+                user_data = {
+                    'id': user.id,
+                    'email': user.email,
+                    'username': user.username,
+                    'first_name': user.first_name,
+                    'last_name': user.last_name,
+                    'is_active': user.is_active,
+                    'is_superuser': user.is_superuser,
+                    'is_staff': user.is_staff,
+                }
+            
             response_data = {
-                'user': UserSerializer(user).data,
+                'user': user_data,
                 'corporation': {
                     'code': corporation.code,
                     'name': corporation.name
