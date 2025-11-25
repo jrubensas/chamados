@@ -140,42 +140,66 @@ def login(request):
     """
     User login
     """
-    serializer = LoginSerializer(data=request.data, context={'request': request})
-    if serializer.is_valid():
-        user = serializer.validated_data['user']
-        corporation = serializer.validated_data['corporation']
-        
-        # Update last login
-        user.last_login = timezone.now()
-        user.save(update_fields=['last_login'])
-        
-        # Create audit log
-        create_audit_log(
-            user=user,
-            corporation=corporation,
-            action='User login',
-            action_type='login',
-            model_name='User',
-            content_object=user,
-            request=request
-        )
-        
-        # Generate tokens
-        refresh = RefreshToken.for_user(user)
-        
-        return Response({
-            'user': UserSerializer(user).data,
-            'corporation': {
-                'code': corporation.code,
-                'name': corporation.name
-            },
-            'tokens': {
-                'refresh': str(refresh),
-                'access': str(refresh.access_token),
-            }
-        }, status=status.HTTP_200_OK)
+    import logging
+    logger = logging.getLogger(__name__)
     
-    return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+    try:
+        logger.info(f"Login attempt: email={request.data.get('email')}, corporation_code={request.data.get('corporation_code')}")
+        
+        serializer = LoginSerializer(data=request.data, context={'request': request})
+        if serializer.is_valid():
+            user = serializer.validated_data['user']
+            corporation = serializer.validated_data['corporation']
+            
+            logger.info(f"Login valid - user: {user.email}, corporation: {corporation.code}")
+            
+            # Update last login
+            user.last_login = timezone.now()
+            user.save(update_fields=['last_login'])
+            
+            logger.info("Last login updated")
+            
+            # Create audit log (try/catch to avoid blocking login)
+            try:
+                create_audit_log(
+                    user=user,
+                    corporation=corporation,
+                    action='User login',
+                    action_type='login',
+                    model_name='User',
+                    content_object=user,
+                    request=request
+                )
+                logger.info("Audit log created")
+            except Exception as audit_error:
+                logger.error(f"Error creating audit log: {audit_error}", exc_info=True)
+                # Continue even if audit log fails
+            
+            # Generate tokens
+            logger.info("Generating tokens...")
+            refresh = RefreshToken.for_user(user)
+            logger.info("Tokens generated")
+            
+            response_data = {
+                'user': UserSerializer(user).data,
+                'corporation': {
+                    'code': corporation.code,
+                    'name': corporation.name
+                },
+                'tokens': {
+                    'refresh': str(refresh),
+                    'access': str(refresh.access_token),
+                }
+            }
+            
+            logger.info("Returning response")
+            return Response(response_data, status=status.HTTP_200_OK)
+        else:
+            logger.warning(f"Login validation failed: {serializer.errors}")
+            return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+    except Exception as e:
+        logger.error(f"Login error: {e}", exc_info=True)
+        return Response({'error': str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 
 @api_view(['GET', 'POST'])
