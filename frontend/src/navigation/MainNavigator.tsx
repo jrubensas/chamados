@@ -116,7 +116,7 @@ function ProfileStack() {
 }
 
 export default function MainNavigator() {
-  const { colors, isDark } = useTheme();
+  const { colors } = useTheme();
   const { user } = useAuth();
   const { t } = useTranslation();
   
