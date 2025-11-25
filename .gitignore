@@ -1,98 +1,81 @@
-# Python
-__pycache__/
-*.py[cod]
-*$py.class
-*.so
-.Python
-env/
-venv/
-ENV/
-build/
-develop-eggs/
-dist/
-downloads/
-eggs/
-.eggs/
-lib/
-lib64/
-parts/
-sdist/
-var/
-wheels/
-*.egg-info/
-.installed.cfg
-*.egg
 
 # Django
-*.log
-local_settings.py
-db.sqlite3
-db.sqlite3-journal
-/media
-/staticfiles
-/static
-
+# Docker
 # Environment variables
-.env
-.env.local
-.env.*.local
-
 # IDE
-.vscode/
-.idea/
-*.swp
+# Logs
+# Metro
+# MinIO / Storage
+# Node / React Native
+# Python
+# React Native
+# Temporary files
+# Testing
+*$py.class
+*.db
+*.egg
+*.egg-info/
+*.jks
+*.key
+*.log
+*.mobileprovision
+*.orig.*
+*.p12
+*.p8
+*.py[cod]
+*.so
 *.swo
+*.swp
+*.temp
+*.tmp
 *~
 .DS_Store
-
-# Node / React Native
-node_modules/
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-.expo/
+.Python
+.cache/
+.coverage
+.eggs/
+.env
+.env.*.local
+.env.local
 .expo-shared/
-dist/
-*.jks
-*.p8
-*.p12
-*.key
-*.mobileprovision
-*.orig.*
-web-build/
-
-# React Native
-*.orig.*
-*.jks
-*.p8
-*.p12
-*.key
-*.mobileprovision
-
-# Metro
+.expo/
+.idea/
+.installed.cfg
 .metro-health-check*
-
-# Testing
-coverage/
 .nyc_output/
 .pytest_cache/
-.coverage
+.vscode/
+/media
+/static
+/staticfiles
+ENV/
+__pycache__/
+build/
+coverage/
+db.sqlite3
+db.sqlite3-journal
+develop-eggs/
+dist/
+docker-compose.override.yml
+downloads/
+eggs/
+env/
 htmlcov/
-
-# MinIO / Storage
+lib/
+lib64/
+local_settings.py
+logs/
+minio
 minio-data/
 minio_data/
+node_modules/
+npm-debug.log*
+parts/
+sdist/
 uploads/
-*.db
-
-# Docker
-docker-compose.override.yml
-
-# Logs
-logs/
-*.log
-
-# Temporary files
-*.tmp
-*.temp
-.cache/
+var/
+venv/
+web-build/
+wheels/
+yarn-debug.log*
+yarn-error.log*
