@@ -127,8 +127,8 @@ export default function MainNavigator() {
 
   return (
     <Tab.Navigator
-      screenOptions={{
-        tabBarIcon: ({ focused, color, size, route }) => {
+      screenOptions={({ route }) => ({
+        tabBarIcon: ({ focused, color, size }) => {
           let iconName: string;
 
           if (route.name === 'Tickets') {
@@ -164,7 +164,7 @@ export default function MainNavigator() {
           paddingTop: 8,
         },
         headerShown: false,
-      }}
+      })}
     >
       <Tab.Screen 
         name="Tickets" 
