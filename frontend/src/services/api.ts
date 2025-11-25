@@ -16,6 +16,7 @@ const api = axios.create({
 // Request interceptor to add auth token and corporation code
 api.interceptors.request.use(
   async (config) => {
+    console.log('API Request:', config.method?.toUpperCase(), config.url, config.data);
     const token = await AsyncStorage.getItem('access_token');
     const corporationCode = await AsyncStorage.getItem('corporation_code');
     
@@ -32,17 +33,26 @@ api.interceptors.request.use(
       delete config.headers['Content-Type'];
     }
     
+    console.log('API Request headers:', config.headers);
     return config;
   },
   (error) => {
+    console.error('API Request error:', error);
     return Promise.reject(error);
   }
 );
 
 // Response interceptor to handle errors
 api.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    console.log('API Response:', response.status, response.config.url, response.data);
+    return response;
+  },
   async (error) => {
+    console.error('API Response Error:', error.response?.status, error.config?.url);
+    console.error('API Response Error data:', error.response?.data);
+    console.error('API Response Error message:', error.message);
+    
     if (error.response?.status === 401) {
       // Token expired, try to refresh
       const refreshToken = await AsyncStorage.getItem('refresh_token');
