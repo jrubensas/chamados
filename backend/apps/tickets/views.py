@@ -389,8 +389,14 @@ class TicketViewSet(viewsets.ModelViewSet):
             
             # Change status to in_progress if ticket is open
             old_status = ticket.status
-            if ticket.status == TicketStatus.OPEN or ticket.status == TicketStatus.OPEN[0] or ticket.status == 'open':
-                ticket.status = TicketStatus.IN_PROGRESS
+            # Check if status is open - TicketStatus.OPEN is a tuple ('open', 'Aberto')
+            # So we compare with the first element or the string value
+            is_open = (ticket.status == 'open' or 
+                      ticket.status == TicketStatus.OPEN[0] or
+                      str(ticket.status) == 'open')
+            
+            if is_open:
+                ticket.status = TicketStatus.IN_PROGRESS[0]  # Use 'in_progress' string value
                 # Create history entry for automatic status change
                 from .models import TicketHistory
                 TicketHistory.objects.create(
@@ -399,7 +405,7 @@ class TicketViewSet(viewsets.ModelViewSet):
                     action='Status automatically changed from open to in_progress when comment was added',
                     field='status',
                     old_value=old_status,
-                    new_value=TicketStatus.IN_PROGRESS
+                    new_value=TicketStatus.IN_PROGRESS[0]
                 )
             
             # Save ticket with all updates
@@ -410,6 +416,9 @@ class TicketViewSet(viewsets.ModelViewSet):
                 update_fields.append('status')
             if update_fields:
                 ticket.save(update_fields=update_fields)
+            elif not update_fields and (ticket.first_response_at or ticket.status != old_status):
+                # Force save if something changed but update_fields list is empty
+                ticket.save()
             
             create_audit_log(
                 user=request.user,
