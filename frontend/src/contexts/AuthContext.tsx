@@ -59,22 +59,30 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const login = async (email: string, password: string, corporationCode: number) => {
     try {
+      console.log('AuthContext.login - Iniciando requisição...', { email, corporationCode });
+      
       const response = await api.post('/auth/login/', {
         email,
         password,
         corporation_code: corporationCode,
       });
       
+      console.log('AuthContext.login - Resposta recebida:', response.status, response.data);
+      
       const { user: userData, tokens, corporation } = response.data;
       
+      console.log('AuthContext.login - Salvando tokens e dados do usuário...');
       await AsyncStorage.setItem('access_token', tokens.access);
       await AsyncStorage.setItem('refresh_token', tokens.refresh);
       await AsyncStorage.setItem('corporation_code', corporation.code.toString());
       
+      console.log('AuthContext.login - Definindo usuário no estado...');
       setUser(userData);
-      console.log('Login successful, user set:', userData);
+      console.log('AuthContext.login - Login bem-sucedido! User:', userData);
     } catch (error: any) {
-      console.error('Login error:', error);
+      console.error('AuthContext.login - ERRO:', error);
+      console.error('AuthContext.login - Erro response:', error.response);
+      console.error('AuthContext.login - Erro message:', error.message);
       throw error;
     }
   };

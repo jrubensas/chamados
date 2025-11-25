@@ -103,9 +103,9 @@ export default function LoginScreen({ navigation }: any) {
     setErrors({});
     
     try {
-      console.log('Tentando fazer login...');
+      console.log('LoginScreen - Tentando fazer login...', { email, corporationCode });
       await login(email, password, parseInt(corporationCode));
-      console.log('Login bem-sucedido!');
+      console.log('LoginScreen - Login bem-sucedido! Redirecionando...');
       
       // Salvar dados se as opções estiverem marcadas
       await saveRememberedData();
@@ -115,8 +115,12 @@ export default function LoginScreen({ navigation }: any) {
         text1: t('common.success'),
         text2: 'Login realizado com sucesso',
       });
+      
+      console.log('LoginScreen - Toast mostrado, aguardando redirecionamento...');
     } catch (error: any) {
-      console.error('Erro no login:', error);
+      console.error('LoginScreen - ERRO no login:', error);
+      console.error('LoginScreen - Erro response:', error.response);
+      console.error('LoginScreen - Erro response data:', error.response?.data);
       let errorMessage = 'Erro ao fazer login';
       
       if (error.response?.data) {
