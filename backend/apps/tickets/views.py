@@ -393,15 +393,10 @@ class TicketViewSet(viewsets.ModelViewSet):
                 update_fields.append('first_response_at')
             
             # Change status to in_progress if ticket is open
-            old_status = ticket.status
-            
-            # Check if status is 'open' - handle both string and TextChoices comparison
-            # TicketStatus.OPEN is a TextChoices member, use .value to get the string value
-            from .models import TicketStatus
-            status_value = str(ticket.status) if hasattr(ticket.status, 'value') else ticket.status
+            old_status = str(ticket.status)
             
             # Simple check: if status is 'open', change to 'in_progress'
-            if status_value == 'open' or ticket.status == 'open':
+            if old_status == 'open':
                 import logging
                 logger = logging.getLogger(__name__)
                 logger.info(f"Changing ticket {ticket.ticket_number} status from {old_status} to in_progress")
@@ -416,9 +411,11 @@ class TicketViewSet(viewsets.ModelViewSet):
                     user=request.user,
                     action='Status automatically changed from open to in_progress when comment was added',
                     field='status',
-                    old_value=str(old_status),
+                    old_value=old_status,
                     new_value='in_progress'
                 )
+                
+                logger.info(f"Ticket {ticket.ticket_number} status updated to in_progress")
             
             # Save ticket if there are changes
             if update_fields:
